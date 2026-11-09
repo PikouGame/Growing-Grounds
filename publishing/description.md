@@ -1,4 +1,4 @@
-![Base Upgrade shows current and next range and chest-slot bonuses](https://raw.githubusercontent.com/leloraxe/Growing-Grounds/5b81c556b856ce4271461181774f58412b67f354/assets/showcase/growing-grounds-hero-raised.png)
+![Base Upgrade shows current and next range and chest-slot bonuses](https://raw.githubusercontent.com/leloraxe/Growing-Grounds/bfdc2bd292477314abf8baee1653ec55e11ad28b/assets/showcase/growing-grounds-hero-raised.png)
 
 ## Give your base room to grow
 
