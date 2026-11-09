@@ -4,7 +4,7 @@ _Room to grow. A moment to celebrate._
 
 Your base gains **5% of its original radius per level**, starting at level 2. See the current and next bonus, with metres beside each value, in the Base Upgrade menu.
 
-![Growing Grounds: native level-10 Base Upgrade menu](../assets/showcase/growing-grounds-rewards.png)
+![Growing Grounds: native level-10 Base Upgrade menu](https://raw.githubusercontent.com/leloraxe/Growing-Grounds/5b00cae1e1b8f962a3cc23c5f4cf5553ae9c2174/assets/showcase/growing-grounds-rewards.png)
 
 A blue wave travels from the Palbox to the boundary, followed by a gentle bounce and rising glow.
 
