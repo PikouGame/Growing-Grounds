@@ -3,7 +3,7 @@ Room to grow. A moment to celebrate.
 
 Give your base room to grow: +5% of its original radius per level from level 2, up to 200% by default. See your current and next range bonus, with metres beside each value, in the Base Upgrade menu, then watch a blue wave travel from the Palbox to the expanding boundary.
 
-Animation: https://raw.githubusercontent.com/leloraxe/Growing-Grounds/53806d1a9987758a2c4ed2f4bd8ba1090e65294a/assets/showcase/growing-grounds-upgrade-web.gif
+Animation: https://raw.githubusercontent.com/leloraxe/Growing-Grounds/e0050f96c7fd5ce145f5f1de75da4a40f4865ed8/assets/showcase/growing-grounds-upgrade-web.gif
 Gameplay excerpt at original speed; initial wait trimmed.
 
 Make it your own
