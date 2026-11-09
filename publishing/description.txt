@@ -1,9 +1,5 @@
-Growing Grounds
-
-Room to grow. A moment to celebrate.
-
 Base Upgrade shows current and next range and chest-slot bonuses
-https://raw.githubusercontent.com/leloraxe/Growing-Grounds/5b00cae1e1b8f962a3cc23c5f4cf5553ae9c2174/assets/showcase/growing-grounds-rewards.png
+https://raw.githubusercontent.com/leloraxe/Growing-Grounds/902e0f1423d667fc31cf7f081a97bfb6143f020f/assets/showcase/growing-grounds-hero.png
 
 Give your base room to grow
 
@@ -41,4 +37,4 @@ Share your experience
 
 We’d love to see what you build! Share your base, leave a comment, or report a bug: https://github.com/leloraxe/Growing-Grounds/issues so we can keep improving Growing Grounds together.
 
-Made with OpenAI Codex under lelorax’s direction. In-game media. Free to use; all rights reserved. Reuploads, published modifications and reuse require permission. Unofficial Palworld mod.
+Made with OpenAI Codex under lelorax’s direction. Gameplay and UI captured in game; AI-assisted title lettering. Free to use; all rights reserved. Reuploads, published modifications and reuse require permission. Unofficial Palworld mod.
