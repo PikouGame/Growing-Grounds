@@ -2,7 +2,7 @@ local root = assert(arg[1], 'pass the mod root with trailing slash')
 local Texts = dofile(root .. 'src/texts.lua')
 
 local cultures = {'en','ja','de','es','es-MX','fr','id','it','ko','pl','pt-BR','ru','th','tr','vi','zh-Hans','zh-Hant'}
-local keys = {'rangeRow','chestRow','rangeGrowthTitle','rangeGrowthTip','rangeCapTitle','rangeCapTip','chestCapTitle','chestCapTip','palboxRow','palboxCapTitle','palboxCapTip','palboxStartTitle','palboxStartTip','chestCapacity','off'}
+local keys = {'rangeRow','chestRow','rangeGrowthTitle','rangeGrowthTip','rangeCapTitle','rangeCapTip','chestCapTitle','chestCapTip','palboxRow','palboxCapTitle','palboxCapTip','palboxStartTitle','palboxStartTip','chestBonus','off'}
 
 local function same(a, b, what)
     assert(#a == #b, what .. ': ' .. #a .. ' items, expected ' .. #b)
@@ -263,8 +263,8 @@ end
 print('PASS: Palbox settings and reward labels provided in all 17 cultures')
 
 for _,culture in ipairs(cultures) do
-    local label=Texts.get(culture).chestCapacity
+    local label=Texts.get(culture).chestBonus
     local _,count=label:gsub("%%d", "")
-    assert(count==2 and string.format(label,24,10):find("24 + 10",1,true),culture)
+    assert(count==1 and string.format(label,10):find("+10",1,true)==1,culture)
 end
-print("PASS: capacity labels keep native and extra counts in all 17 cultures")
+print("PASS: chest bonus labels start with the extra count in all 17 cultures")

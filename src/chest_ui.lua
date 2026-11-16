@@ -1,12 +1,15 @@
--- Capacity of the open chest, from its native UI/container data. Presentation
+-- Extra slots of the open chest, from its native UI/container data. Presentation
 -- only: no inventory writes, policy guesses or new replication requests.
 return function(E)
     local C,attached,capacities={},{},{}
+    -- Right edge of the label in the header canvas: the end of the 315-wide title
+    -- zone (left 10), a few units before the native Take All button.
+    local LABEL_RIGHT=333
     local function integer(n) return type(n)=='number' and n>0 and n<math.huge and n%1==0 end
     local function same(a,b) return E.valid(a) and E.valid(b) and a:GetFullName()==b:GetFullName() end
     local function hide(record)
-        if record and not record.hidden and E.valid(record.fit) then
-            record.fit:SetVisibility(1);record.hidden=true
+        if record and not record.hidden and E.valid(record.label) then
+            record.label:SetVisibility(1);record.hidden=true
         end
         if record then record.written=nil end
     end
@@ -55,22 +58,15 @@ return function(E)
         return native,total-native,view
     end
     local function attach(view)
-        local grid,title=view.WBP_PalItemScrollList,view.Text_TargetContainerName
-        assert(E.valid(grid) and E.valid(title),'Chest grid/title unavailable')
-        local parent=grid:GetParent()
-        assert(E.valid(parent) and parent:IsA('/Script/UMG.Overlay'),'Unexpected chest grid parent')
-        local old=grid.Slot
-        local p=old.Padding
-        local padding={Left=p.Left,Top=p.Top,Right=p.Right,Bottom=p.Bottom}
-        local horizontal,vertical=old.HorizontalAlignment,old.VerticalAlignment
-        local function make(class,name)
-            local widget=StaticConstructObject(E.objects.find('/Script/UMG.'..class),view.WidgetTree,FName(name))
-            assert(E.valid(widget),'Cannot create chest capacity '..class)
-            return widget
-        end
-        local stack=make('VerticalBox','GG_ChestCapacityStack')
-        local fit=make('ScaleBox','GG_ChestCapacityFit')
-        local label=make('TextBlock','GG_ChestCapacity')
+        local title=view.Text_TargetContainerName
+        assert(E.valid(title),'Chest title unavailable')
+        -- The title sits in a SizeBox on the header canvas, beside the native buttons.
+        -- The label joins that canvas: the item grid and its slot are never touched.
+        local box=title:GetParent()
+        local header=E.valid(box) and box:GetParent()
+        assert(E.valid(header) and header:IsA('/Script/UMG.CanvasPanel'),'Unexpected chest header')
+        local label=StaticConstructObject(E.objects.find('/Script/UMG.TextBlock'),view.WidgetTree,FName('GG_ChestBonus'))
+        assert(E.valid(label),'Cannot create chest bonus label')
         label:SetFont(title.Font)
         label.Font.Size=math.max(1,math.floor(title.Font.Size*0.75+0.5))
         label:SetFont(label.Font)
@@ -78,29 +74,12 @@ return function(E)
         label:SetShadowColorAndOpacity(title.ShadowColorAndOpacity)
         label:SetShadowOffset(title.ShadowOffset)
         label:SetVisibility(4)
-        fit:SetStretch(2);fit:SetStretchDirection(1) -- fit down only
-        fit:SetVisibility(4);stack:SetVisibility(4)
-        fit:AddChild(label):SetHorizontalAlignment(1)
-        local heading=stack:AddChildToVerticalBox(fit)
-        heading:SetSize({Value=1,SizeRule=0}) -- Auto
-        heading:SetPadding({Left=8,Top=4,Right=8,Bottom=4})
-        -- Preserve the native overlay slot; the scroll area takes the remaining
-        -- height, so the footer, scrollbar and controller targets stay native.
-        grid:RemoveFromParent()
-        local ok,err=pcall(function()
-            local slot=stack:AddChildToVerticalBox(grid)
-            slot:SetSize({Value=1,SizeRule=1}) -- Fill
-            slot:SetHorizontalAlignment(0);slot:SetVerticalAlignment(0)
-            local outer=parent:AddChildToOverlay(stack)
-            outer:SetPadding(padding);outer:SetHorizontalAlignment(horizontal);outer:SetVerticalAlignment(vertical)
-        end)
-        if not ok then
-            grid:RemoveFromParent();stack:RemoveFromParent()
-            local restore=parent:AddChildToOverlay(grid)
-            restore:SetPadding(padding);restore:SetHorizontalAlignment(horizontal);restore:SetVerticalAlignment(vertical)
-            error(err)
-        end
-        return {view=view,grid=grid,stack=stack,label=label,fit=fit}
+        local slot=header:AddChildToCanvas(label)
+        slot:SetAnchors({Minimum={X=0,Y=0.5},Maximum={X=0,Y=0.5}})
+        slot:SetAlignment({X=1,Y=0.5}) -- right-aligned, centred on the title line
+        slot:SetPosition({X=LABEL_RIGHT,Y=0})
+        slot:SetAutoSize(true)
+        return {view=view,header=header,label=label}
     end
     local function update(screen)
         local key=screen:GetFullName()
@@ -108,15 +87,15 @@ return function(E)
         if not screen:IsActivated() then hide(record);return end
         local native,bonus,view=C.values(screen)
         if not native then hide(record);return end
-        if record and (not same(record.view,view) or not E.valid(record.stack) or not E.valid(record.grid)
-                or not same(record.grid:GetParent(),record.stack)) then
+        if record and (not same(record.view,view) or not E.valid(record.label)
+                or not same(record.label:GetParent(),record.header)) then
             hide(record);attached[key]=nil;record=nil
         end
         if not record then record=attach(view);attached[key]=record end
-        local value=string.format(E.texts().chestCapacity,native,bonus)
+        local value=string.format(E.texts().chestBonus,bonus)
         if record.written~=value then
             record.label:SetText(FText(value))
-            record.label:SetVisibility(4);record.fit:SetVisibility(4)
+            record.label:SetVisibility(4)
             record.written=value;record.hidden=false
             E.log(string.format('chest capacity label: %d + %d slots',native,bonus))
         end

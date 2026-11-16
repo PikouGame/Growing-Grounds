@@ -8,11 +8,11 @@ local Texts = {}
 Texts.cultures = {"en", "ja", "de", "es", "es-MX", "fr", "id", "it", "ko", "pl", "pt-BR", "ru", "th",
     "tr", "vi", "zh-Hans", "zh-Hant"}
 
-Texts.keys = {"rangeRow", "chestRow", "rangeGrowthTitle", "rangeGrowthTip", "rangeCapTitle", "rangeCapTip", "chestCapTitle", "chestCapTip", "palboxRow", "palboxCapTitle", "palboxCapTip", "palboxStartTitle", "palboxStartTip", "chestCapacity", "off"}
+Texts.keys = {"rangeRow", "chestRow", "rangeGrowthTitle", "rangeGrowthTip", "rangeCapTitle", "rangeCapTip", "chestCapTitle", "chestCapTip", "palboxRow", "palboxCapTitle", "palboxCapTip", "palboxStartTitle", "palboxStartTip", "chestBonus", "off"}
 
 local data = {
     ["en"] = {
-        chestCapacity = "%d + %d slots",
+        chestBonus = "+%d slots",
         palboxRow = "Palbox Boxes",
         palboxCapTitle = "Growing Grounds: Maximum total Palbox boxes",
         palboxCapTip = "Total capacity, including starting boxes: 1–96; default: 64. Boxes unlock evenly across base levels, rounded to whole boxes. The last level reaches this total. Occupied, locked or open boxes are kept when reducing capacity.",
@@ -29,7 +29,7 @@ local data = {
         rangeGrowthTip = "Radius bonus gained per base upgrade: 0–20%; default: 4%. Stops at the separate maximum bonus. 0 disables range growth.",
     },
     ["ja"] = {
-        chestCapacity = "%d + %d スロット",
+        chestBonus = "+%d スロット",
         palboxRow = "パルボックスのボックス数",
         palboxCapTitle = "Growing Grounds: パルボックスの最大合計ボックス数",
         palboxCapTip = "初期ボックスを含む合計数：1～96、初期値64。拠点レベルに応じて均等に増え、整数に丸められます。最終レベルで上限に到達します。減らす場合も、使用中・ロック中・表示中のボックスは保持されます。",
@@ -46,7 +46,7 @@ local data = {
         rangeGrowthTip = "拠点アップグレードごとの半径ボーナス：0～20%、初期値4%。別途設定した上限で止まります。0で範囲拡大を無効にします。",
     },
     ["de"] = {
-        chestCapacity = "%d + %d Plätze",
+        chestBonus = "+%d Plätze",
         palboxRow = "Palbox-Boxen",
         palboxCapTitle = "Growing Grounds: Maximale Gesamtzahl der Palbox-Boxen",
         palboxCapTip = "Gesamtkapazität einschließlich Startboxen: 1–96; Standard: 64. Boxen werden gleichmäßig über die Basisstufen verteilt und auf ganze Boxen gerundet. Die letzte Stufe erreicht das Maximum. Belegte, gesperrte oder geöffnete Boxen bleiben bei einer Verringerung erhalten.",
@@ -63,7 +63,7 @@ local data = {
         rangeGrowthTip = "Radiusbonus pro Lageraufwertung: 0–20%; Standard: 4%. Endet am separat eingestellten Maximum. 0 deaktiviert das Wachstum.",
     },
     ["es"] = {
-        chestCapacity = "%d + %d espacios",
+        chestBonus = "+%d espacios",
         palboxRow = "Cajas de la Palbox",
         palboxCapTitle = "Growing Grounds: Máximo total de cajas de la Palbox",
         palboxCapTip = "Capacidad total, incluidas las cajas iniciales: 1–96; predeterminado: 64. Las cajas se reparten entre los niveles de base, redondeadas a cajas enteras. El último nivel alcanza este total. Al reducir la capacidad se conservan las cajas ocupadas, bloqueadas o abiertas.",
@@ -80,7 +80,7 @@ local data = {
         rangeGrowthTip = "Bonificación de radio por mejora de base: 0–20%; predeterminado: 4%. Se detiene en el máximo independiente. 0 desactiva el crecimiento.",
     },
     ["es-MX"] = {
-        chestCapacity = "%d + %d ranuras",
+        chestBonus = "+%d ranuras",
         palboxRow = "Cajas de la Palbox",
         palboxCapTitle = "Growing Grounds: Máximo total de cajas de la Palbox",
         palboxCapTip = "Capacidad total, incluidas las cajas iniciales: 1–96; predeterminado: 64. Las cajas se reparten entre los niveles de base, redondeadas a cajas enteras. El último nivel alcanza este total. Al reducir la capacidad se conservan las cajas ocupadas, bloqueadas o abiertas.",
@@ -97,7 +97,7 @@ local data = {
         rangeGrowthTip = "Bonificación de radio por mejora de base: 0–20%; por defecto: 4%. Se detiene en el máximo independiente. 0 desactiva el crecimiento.",
     },
     ["fr"] = {
-        chestCapacity = "%d + %d emplacements",
+        chestBonus = "+%d emplacements",
         palboxRow = "Boîtes du Palbox",
         palboxCapTitle = "Growing Grounds: Maximum total de boîtes du Palbox",
         palboxCapTip = "Capacité totale, boîtes de départ incluses : 1–96 ; par défaut : 64. Les boîtes se débloquent progressivement sur les niveaux de base, arrondies à l’unité. Le dernier niveau atteint ce total. Les boîtes occupées, verrouillées ou ouvertes sont conservées en cas de réduction.",
@@ -114,7 +114,7 @@ local data = {
         rangeGrowthTip = "Bonus de rayon gagné par amélioration de base : 0–20 % ; par défaut : 4 %. Arrêt au plafond réglé séparément. 0 désactive la croissance du rayon.",
     },
     ["id"] = {
-        chestCapacity = "%d + %d slot",
+        chestBonus = "+%d slot",
         palboxRow = "Kotak Palbox",
         palboxCapTitle = "Growing Grounds: Total maksimum kotak Palbox",
         palboxCapTip = "Kapasitas total termasuk kotak awal: 1–96; bawaan: 64. Kotak dibuka merata sepanjang level markas, dibulatkan ke kotak utuh. Level terakhir mencapai total ini. Kotak terisi, terkunci, atau terbuka tetap disimpan saat kapasitas dikurangi.",
@@ -131,7 +131,7 @@ local data = {
         rangeGrowthTip = "Bonus radius setiap peningkatan markas: 0–20%; bawaan: 4%. Berhenti pada batas maksimum terpisah. 0 menonaktifkan pertumbuhan radius.",
     },
     ["it"] = {
-        chestCapacity = "%d + %d slot",
+        chestBonus = "+%d slot",
         palboxRow = "Box del Palbox",
         palboxCapTitle = "Growing Grounds: Totale massimo di box del Palbox",
         palboxCapTip = "Capacità totale, inclusi i box iniziali: 1–96; predefinito: 64. I box si sbloccano uniformemente tra i livelli base, arrotondati a box interi. L’ultimo livello raggiunge questo totale. Riducendo la capacità, i box occupati, bloccati o aperti vengono conservati.",
@@ -148,7 +148,7 @@ local data = {
         rangeGrowthTip = "Bonus del raggio per miglioramento della base: 0–20%; predefinito: 4%. Si ferma al massimo impostato separatamente. 0 disattiva la crescita.",
     },
     ["ko"] = {
-        chestCapacity = "%d + %d칸",
+        chestBonus = "+%d칸",
         palboxRow = "팰 상자 박스 수",
         palboxCapTitle = "Growing Grounds: 팰 상자 최대 총 박스 수",
         palboxCapTip = "시작 박스를 포함한 총 용량: 1–96, 기본값 64. 거점 레벨에 따라 균등하게 증가하며 정수 박스 수로 반올림됩니다. 마지막 레벨에 이 총량에 도달합니다. 용량을 줄여도 사용 중이거나 잠겼거나 열린 박스는 유지됩니다.",
@@ -165,7 +165,7 @@ local data = {
         rangeGrowthTip = "거점 업그레이드당 반경 보너스: 0–20%, 기본값 4%. 별도로 설정한 최대 보너스에서 멈춥니다. 0이면 반경 증가가 꺼집니다.",
     },
     ["pl"] = {
-        chestCapacity = "%d + %d miejsc",
+        chestBonus = "+%d miejsc",
         palboxRow = "Skrzynki Palboxa",
         palboxCapTitle = "Growing Grounds: Maksymalna łączna liczba skrzynek Palboxa",
         palboxCapTip = "Łączna pojemność wraz ze skrzynkami początkowymi: 1–96; domyślnie: 64. Skrzynki przybywają równomiernie wraz z poziomami bazy, po zaokrągleniu do pełnych skrzynek. Ostatni poziom osiąga ten limit. Zajęte, zablokowane lub otwarte skrzynki pozostają przy zmniejszaniu pojemności.",
@@ -182,7 +182,7 @@ local data = {
         rangeGrowthTip = "Premia promienia za ulepszenie bazy: 0–20%; domyślnie: 4%. Zatrzymuje się na osobno ustawionym maksimum. 0 wyłącza wzrost.",
     },
     ["pt-BR"] = {
-        chestCapacity = "%d + %d espaços",
+        chestBonus = "+%d espaços",
         palboxRow = "Caixas da Palbox",
         palboxCapTitle = "Growing Grounds: Máximo total de caixas da Palbox",
         palboxCapTip = "Capacidade total, incluindo as caixas iniciais: 1–96; padrão: 64. As caixas são distribuídas entre os níveis da base, arredondadas para caixas inteiras. O último nível atinge esse total. Caixas ocupadas, bloqueadas ou abertas são mantidas ao reduzir a capacidade.",
@@ -199,7 +199,7 @@ local data = {
         rangeGrowthTip = "Bônus de raio por melhoria da base: 0–20%; padrão: 4%. Para no máximo definido separadamente. 0 desativa o crescimento.",
     },
     ["ru"] = {
-        chestCapacity = "%d + %d ячеек",
+        chestBonus = "+%d ячеек",
         palboxRow = "Ящики Палбокса",
         palboxCapTitle = "Growing Grounds: Максимальное общее число ящиков Палбокса",
         palboxCapTip = "Общая вместимость с учётом начальных ящиков: 1–96; по умолчанию: 64. Ящики равномерно распределяются по уровням базы с округлением до целых. Последний уровень достигает этого предела. При уменьшении сохраняются занятые, заблокированные или открытые ящики.",
@@ -216,7 +216,7 @@ local data = {
         rangeGrowthTip = "Бонус радиуса за улучшение базы: 0–20%; по умолчанию: 4%. Останавливается на отдельно заданном максимуме. 0 отключает рост.",
     },
     ["th"] = {
-        chestCapacity = "%d + %d ช่อง",
+        chestBonus = "+%d ช่อง",
         palboxRow = "กล่องในพาลบ็อกซ์",
         palboxCapTitle = "Growing Grounds: จำนวนกล่องพาลบ็อกซ์รวมสูงสุด",
         palboxCapTip = "ความจุรวมกล่องเริ่มต้น: 1–96 ค่าเริ่มต้น 64 ปลดล็อกกล่องอย่างสม่ำเสมอตามระดับฐานและปัดเป็นจำนวนเต็ม ระดับสุดท้ายจะถึงจำนวนนี้ เมื่อลดความจุ กล่องที่มีพาล ล็อกอยู่ หรือเปิดอยู่จะยังคงอยู่",
@@ -233,7 +233,7 @@ local data = {
         rangeGrowthTip = "โบนัสรัศมีต่อการอัปเกรดฐาน: 0–20% ค่าเริ่มต้น 4% หยุดที่ค่าสูงสุดซึ่งตั้งแยกกัน 0 ปิดการขยายรัศมี",
     },
     ["tr"] = {
-        chestCapacity = "%d + %d yuva",
+        chestBonus = "+%d yuva",
         palboxRow = "Palbox Kutuları",
         palboxCapTitle = "Growing Grounds: Toplam Palbox kutusu üst sınırı",
         palboxCapTip = "Başlangıç kutuları dahil toplam kapasite: 1–96; varsayılan: 64. Kutular üs seviyelerine eşit dağıtılır ve tam kutuya yuvarlanır. Son seviyede bu toplama ulaşılır. Kapasite azaltıldığında dolu, kilitli veya açık kutular korunur.",
@@ -250,7 +250,7 @@ local data = {
         rangeGrowthTip = "Üs yükseltmesi başına yarıçap bonusu: %0–20; varsayılan: %4. Ayrı ayarlanan üst sınırda durur. 0 büyümeyi kapatır.",
     },
     ["vi"] = {
-        chestCapacity = "%d + %d ô",
+        chestBonus = "+%d ô",
         palboxRow = "Hộp trong Palbox",
         palboxCapTitle = "Growing Grounds: Tổng số hộp Palbox tối đa",
         palboxCapTip = "Tổng sức chứa gồm cả hộp ban đầu: 1–96; mặc định: 64. Hộp mở khóa đều qua các cấp căn cứ, làm tròn thành hộp nguyên. Cấp cuối đạt tổng này. Khi giảm sức chứa, các hộp có Pal, bị khóa hoặc đang mở vẫn được giữ lại.",
@@ -267,7 +267,7 @@ local data = {
         rangeGrowthTip = "Thưởng bán kính mỗi lần nâng cấp căn cứ: 0–20%; mặc định: 4%. Dừng ở mức tối đa được đặt riêng. 0 tắt tăng bán kính.",
     },
     ["zh-Hans"] = {
-        chestCapacity = "%d + %d 格",
+        chestBonus = "+%d 格",
         palboxRow = "帕鲁终端盒子",
         palboxCapTitle = "Growing Grounds: 帕鲁终端盒子总数上限",
         palboxCapTip = "包括初始盒子的总容量：1–96，默认64。盒子随据点等级均匀解锁，四舍五入为整数，最高等级达到此总数。降低容量时，已占用、锁定或正在打开的盒子会保留。",
@@ -284,7 +284,7 @@ local data = {
         rangeGrowthTip = "每次据点升级获得的半径加成：0–20%，默认4%。达到单独设置的上限后停止。0关闭半径增长。",
     },
     ["zh-Hant"] = {
-        chestCapacity = "%d + %d 格",
+        chestBonus = "+%d 格",
         palboxRow = "帕魯終端盒子",
         palboxCapTitle = "Growing Grounds: 帕魯終端盒子總數上限",
         palboxCapTip = "包括初始盒子的總容量：1–96，預設64。盒子隨據點等級均勻解鎖，四捨五入為整數，最高等級達到此總數。降低容量時，已佔用、鎖定或正在開啟的盒子會保留。",

@@ -1,3 +1,7 @@
+Unreleased
+
+- The chest bonus now reads as the extra slots alone ("+7 slots") in the chest's title bar, just before Take All. It no longer sits above the item grid, so the grid keeps its native position and its last row is no longer pushed out of view. Client-side display only.
+
 Growing Grounds 0.2.1-beta — choose your progression
 
 - Choose your starting Palbox boxes and TOTAL cap, from 1 to 96. Defaults are 32 at base level 1 and 64 at level 35, spread across the levels. Occupied, locked and open boxes are retained when reducing capacity. Global Palbox is unchanged.

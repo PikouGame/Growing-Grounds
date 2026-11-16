@@ -8,7 +8,7 @@ local function copy(v)
 end
 local function slot(parent,child)
     local s={parent=parent,child=child,Padding={Left=0,Top=0,Right=0,Bottom=0},HorizontalAlignment=0,VerticalAlignment=0}
-    for _,name in ipairs({'Padding','HorizontalAlignment','VerticalAlignment','Size'}) do
+    for _,name in ipairs({'Padding','HorizontalAlignment','VerticalAlignment','Size','Anchors','Alignment','Position','AutoSize'}) do
         s['Set'..name]=function(self,value) self[name]=copy(value) end
     end
     return s
@@ -26,15 +26,15 @@ local function widget(name,class)
         self.parent=nil
     end
     function w:AddChild(child)
-        if failAttach and self.class=='/Script/UMG.VerticalBox' and child.isGrid then error('simulated attach failure') end
+        if failAttach and self.class=='/Script/UMG.CanvasPanel' then error('simulated attach failure') end
         child:RemoveFromParent();child.parent=self;self.children[#self.children+1]=child
         child.Slot=slot(self,child);return child.Slot
     end
-    w.AddChildToOverlay=w.AddChild;w.AddChildToVerticalBox=w.AddChild
+    w.AddChildToOverlay=w.AddChild;w.AddChildToCanvas=w.AddChild
     function w:SetFont(font) self.Font=copy(font) end
     function w:SetText(value) self.text=value;writes=writes+1 end
     function w:SetVisibility(value) self.visibility=value;visibilityWrites=visibilityWrites+1 end
-    for _,field in ipairs({'Stretch','StretchDirection','ColorAndOpacity','ShadowColorAndOpacity','ShadowOffset'}) do
+    for _,field in ipairs({'ColorAndOpacity','ShadowColorAndOpacity','ShadowOffset'}) do
         w['Set'..field]=function(self,value) self[field]=copy(value) end
     end
     return w
@@ -66,11 +66,14 @@ local function chest(name,native,total)
     local grid=widget(name..'.Grid','grid');grid.isGrid=true
     overlay:AddChild(grid):SetPadding({Left=0,Top=-5,Right=0,Bottom=-20})
     view.WBP_PalItemScrollList=grid
-    view.Text_TargetContainerName=widget(name..'.Title','text')
+    -- Native header: the title in a SizeBox on a canvas, beside the buttons.
+    local header=widget(name..'.Header','/Script/UMG.CanvasPanel')
+    local box=widget(name..'.TitleBox','/Script/UMG.SizeBox');header:AddChild(box)
+    view.Text_TargetContainerName=widget(name..'.Title','text');box:AddChild(view.Text_TargetContainerName)
     view.Text_TargetContainerName.Font={Size=20,TypefaceFontName='Regular'}
     view.Text_TargetContainerName.ShadowOffset={X=1,Y=1}
     view.Text_TargetContainerName.ShadowColorAndOpacity={R=0,G=0,B=0,A=1}
-    return screen,view,overlay,grid
+    return screen,view,overlay,grid,header
 end
 local screens,tracked,scans={},nil,0
 local culture='en'
@@ -88,47 +91,51 @@ local E={valid=function(o) return o and o:IsValid() end,texts=function() return 
         tracked=function(name) assert(name=='WBP_ItemChest_C');return tracked end}}
 local C=make(E)
 C.check();assert(scans==0,'frequent observer cannot start discovery')
-local screen,view,overlay,grid=chest('Chest',24,34)
+local screen,view,overlay,grid,header=chest('Chest',24,34)
 screens={screen};C.refresh();tracked=screens
 assert(#errors==0,table.concat(errors,';'))
-assert(created==3 and grid:GetParent().class=='/Script/UMG.VerticalBox')
-local stack=grid:GetParent();local fit=stack.children[1];local label=fit.children[1]
-assert(label.text=='24 + 10 slots' and label.Font.Size==15 and view.Text_TargetContainerName.Font.Size==20)
-assert(stack.Slot.Padding.Top==-5 and stack.Slot.Padding.Bottom==-20 and grid.Slot.Size.SizeRule==1,
-    'native overlay bounds preserved; grid fills remaining height')
+assert(created==1 and #header.children==2,'one label joins the header canvas')
+local label=header.children[2]
+assert(label.text=='+10 slots' and label.Font.Size==15 and view.Text_TargetContainerName.Font.Size==20)
+assert(label.Slot.Position.X==333 and label.Slot.Alignment.X==1 and label.Slot.Anchors.Minimum.Y==0.5 and label.Slot.AutoSize==true,
+    'label ends before the native buttons, on the title line')
+assert(grid:GetParent()==overlay and #overlay.children==1 and grid.Slot.Padding.Top==-5 and grid.Slot.Padding.Bottom==-20,
+    'the item grid keeps its native parent and slot: the label does not push it')
 for _=1,100 do C.check() end
-assert(created==3 and writes==1 and scans==1,'stable open chest never repaints, rebuilds or globally scans')
+assert(created==1 and writes==1 and scans==1,'stable open chest never repaints, rebuilds or globally scans')
 assert(capacityReads==1,'native actor parameters are read once per opened container')
 view.TargetContainer.total=39;C.check()
-assert(label.text=='24 + 15 slots','retained overflow uses actual slots, not a policy estimate')
-culture='fr';C.check();assert(label.text=='24 + 15 emplacements')
-screen.active=false;C.check();assert(fit.visibility==1)
+assert(label.text=='+15 slots','retained overflow uses actual slots, not a policy estimate')
+culture='fr';C.check();assert(label.text=='+15 emplacements')
+screen.active=false;C.check();assert(label.visibility==1)
 local hiddenWrites=visibilityWrites
 for _=1,100 do C.check() end
 assert(visibilityWrites==hiddenWrites,'closed chest makes no further visibility writes')
-screen.active=true;C.check();assert(fit.visibility==4 and created==3,'reopen reuses widgets')
+screen.active=true;C.check();assert(label.visibility==4 and created==1,'reopen reuses the label')
 -- New target with a still-old container must not show stale counts.
-screen.TargetContainerId={ID={A=2,B=0,C=0,D=0}};C.check();assert(fit.visibility==1)
+screen.TargetContainerId={ID={A=2,B=0,C=0,D=0}};C.check();assert(label.visibility==1)
 view.TargetContainer=container(2,64);view.TargetContainer.bIsGuildChestContainer=true;C.check()
-assert(label.text=='54 + 10 emplacements' and fit.visibility==4,'Guild Chest uses its native size once')
+assert(label.text=='+10 emplacements' and label.visibility==4,'Guild Chest uses its native size once')
 for i,value in ipairs({0,-1,1.5,math.huge,'54'}) do
     guildSettings.GuildChestSlotNum=value
     view.TargetContainer=container(10+i,64);view.TargetContainer.bIsGuildChestContainer=true
     screen.TargetContainerId=view.TargetContainer:GetId()
-    C.check();assert(fit.visibility==1)
+    C.check();assert(label.visibility==1)
 end
-guildSettings.GuildChestSlotNum=54;view.TargetContainer.total=54;C.check();assert(fit.visibility==1,'no extra slots hides the annotation')
-view.TargetContainer.total=53;C.check();assert(fit.visibility==1,'incoherent shrink is not a negative bonus')
+guildSettings.GuildChestSlotNum=54;view.TargetContainer.total=54;C.check();assert(label.visibility==1,'no extra slots hides the annotation')
+view.TargetContainer.total=53;C.check();assert(label.visibility==1,'incoherent shrink is not a negative bonus')
 view.TargetContainer.total=64;C.check()
 local beforeDestroyed=writes
-screen.alive=false;C.check();assert(fit.visibility==1 and writes==beforeDestroyed,'destroyed screen is forgotten')
-local failed,fview,fparent,fgrid=chest('Failed',10,20)
+screen.alive=false;C.check();assert(label.visibility==1 and writes==beforeDestroyed,'destroyed screen is forgotten')
+local failed,fview,fparent,fgrid,fheader=chest('Failed',10,20)
 screens={failed};failAttach=true;C.refresh()
-assert(#errors==1 and fgrid:GetParent()==fparent and fgrid.Slot.Padding.Top==-5,
-    'attachment failure restores the original grid and slot')
-failAttach=false;C.refresh();assert(fgrid:GetParent().class=='/Script/UMG.VerticalBox','later attempt can recover')
+assert(#errors==1 and #fheader.children==1 and fgrid:GetParent()==fparent and fgrid.Slot.Padding.Top==-5,
+    'attachment failure leaves the header and the grid as they were')
+failAttach=false;C.refresh();assert(#fheader.children==2 and fheader.children[2].text=='+10 emplacements','later attempt can recover')
+local orphan=chest('Orphan',10,20);orphan.WBP_IngameMenu_Chest.Text_TargetContainerName:GetParent():RemoveFromParent()
+screens={orphan};C.refresh();assert(#errors==2 and errors[2]:find('Unexpected chest header',1,true),'an unknown header layout is reported, not guessed')
 assert(view.TargetContainer.total==64,'presentation never changes capacity')
 local refined=chest('Refined',40,50)
 local native,bonus=C.values(refined)
 assert(native==40 and bonus==10,'native Refined Metal Chest regression: UI default -1, parameter40, actual50')
-print('PASS: native/extra counts, Guild Chest, late replication, overflow, reusable fitted layout, no idle writes/scans, cleanup and rollback')
+print('PASS: extra count before the native buttons, grid untouched, Guild Chest, late replication, overflow, no idle writes/scans, cleanup and failed attach')
