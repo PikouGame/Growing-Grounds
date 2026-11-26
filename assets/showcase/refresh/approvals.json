@@ -1,5 +1,5 @@
 {
-  "scope": "Only the radius and Palbox cards shown to PK; no hero, other cards or publication approval.",
+  "scope": "Only the radius, Palbox and chest cards shown to PK; no hero, other cards or publication approval.",
   "assets": {
     "range": {
       "status": "approved locally by PK; not published",
@@ -15,6 +15,14 @@
       "files": {
         "assets/showcase/refresh/growing-grounds-palbox.svg": "c7da0dc437588bf2c88dd8e838ec50a58120db2bc086c75b39ab78d369ed6727",
         "assets/showcase/refresh/growing-grounds-palbox.png": "bd0a808fbe116042685d64c5054be2c1d5636bd004b662850b3cdc6602ad7acf"
+      }
+    },
+    "chests": {
+      "status": "approved locally by PK; not published",
+      "approved_date": "2026-11-26",
+      "files": {
+        "assets/showcase/refresh/growing-grounds-chests.svg": "f4098a498479b8c90fad10e5b8b8fae2a19d4aba2e064ece6472c1d1be3b7417",
+        "assets/showcase/refresh/growing-grounds-chests.png": "d2375a2a31aab05fa0801e4f0c2b258f3b8d24f7add4001afdc32312b1c1f83d"
       }
     }
   }

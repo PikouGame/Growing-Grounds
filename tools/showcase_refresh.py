@@ -149,8 +149,10 @@ def range_card(data):
     return svg("range",body,"Illustrated default radius: 35 m at level 1, 49 m at level 11, 70 m at level 26. No in-game boundary preview is depicted.")
 
 
-CHEST_CAPTURE = "assets/showcase/growing-grounds-beta-chest.png"
-CHEST_CROP = (8, 10, 564, 486)
+# PK's Metal Chest at base level 19 on 2026-11-26, client 0.2.2-beta: "+10 slots" in the title bar.
+CHEST_CAPTURE = "assets/showcase/growing-grounds-chest-title-label.png"
+CHEST_CROP = (9, 10, 562, 567)
+CHEST_LEVEL, CHEST_BONUS = 19, 10
 
 
 def chest_card(data):
@@ -159,16 +161,17 @@ def chest_card(data):
     # Every small square is one actual awarded bonus slot; one column per level.
     for i,row in enumerate(data["levels"]):
         for j in range(row["chest"]):
-            body.append(rect(72+i*12,590-(j+1)*10,9,8,WHITE if row["level"]==12 else TURQ))
+            body.append(rect(72+i*12,590-(j+1)*10,9,8,WHITE if row["level"]==CHEST_LEVEL else TURQ))
     body.append(line(68,593,490,593,MUTED,1.5))
-    for level,label in [(1,"1"),(12,"12"),(35,"35")]:
+    for level,label in [(1,"1"),(CHEST_LEVEL,str(CHEST_LEVEL)),(35,"35")]:
         x=76+(level-1)*12
         body += [line(x,593,x,602,MUTED),text(x,626,label,22,MINT,anchor="middle")]
-    body += [text(520,626,"Base level",22,MUTED,italic=True),text(72+11*12,514,"+6",25,WHITE,600,True,anchor="middle")]
+    body += [text(520,626,"Base level",22,MUTED,italic=True),
+             text(72+(CHEST_LEVEL-1)*12,574-CHEST_BONUS*10,f"+{CHEST_BONUS}",25,WHITE,600,True,anchor="middle")]
     # PK asked for the game's own Metal Chest window here, and nothing else: a capture at
-    # base level 12, cropped to the window and scaled only. No outline, label or caption.
-    if data["levels"][11]["chest"]!=6:
-        raise SystemExit("The Metal Chest capture shows 24 + 6 slots at level 12; the defaults no longer give 6.")
+    # CHEST_LEVEL, cropped to the window and scaled only. No outline, label or caption.
+    if data["levels"][CHEST_LEVEL-1]["chest"]!=CHEST_BONUS:
+        raise SystemExit(f"The Metal Chest capture shows 24 + {CHEST_BONUS} slots at level {CHEST_LEVEL}; the defaults no longer give {CHEST_BONUS}.")
     left,upper,right,lower=CHEST_CROP
     window=OUT/"growing-grounds-chest-window.png"
     Image.open(ROOT/CHEST_CAPTURE).crop(CHEST_CROP).save(window)
@@ -177,7 +180,7 @@ def chest_card(data):
     body.append(f'<image x="{1212-w}" y="188" width="{w}" height="{h}" preserveAspectRatio="none" '
                 f'xlink:href="data:image/png;base64,{base64.b64encode(window.read_bytes()).decode()}"/>')
     body.append(footer("Default progression • Occupied extra slots are kept when lowering the cap"))
-    return svg("chests",body,"18 bonus slots spread across 35 levels; 6 bonus slots at level 12. The Metal Chest window is a game capture at base level 12 (24 + 6 slots), cropped and scaled only.")
+    return svg("chests",body,f"18 bonus slots spread across 35 levels; {CHEST_BONUS} bonus slots at level {CHEST_LEVEL}. The Metal Chest window is a game capture at base level {CHEST_LEVEL} (24 + {CHEST_BONUS} slots, \"+{CHEST_BONUS} slots\" in its title bar), cropped and scaled only.")
 
 
 def palbox_card(data):
@@ -280,7 +283,7 @@ def build(manifest=None):
     approval_status={}
     for name,item in approvals.items():
         approval_status[name]="approved locally; not published" if all(sha(ROOT/p)==digest for p,digest in item["files"].items()) else "changed since approval; review required"
-    receipt={"state":"Listing refresh draft after 0.2.1-beta; chest and settings cards await PK; not published", "approval_status":approval_status,
+    receipt={"state":"Listing refresh draft after 0.2.1-beta; settings card awaits PK; not published", "approval_status":approval_status,
              "policy_commit":subprocess.check_output(["git","log","-1","--format=%H","--","src/range.lua","config.lua"],cwd=ROOT,text=True).strip(),
              "source_hashes":{p:sha(ROOT/p) for p in ["src/range.lua","config.lua","assets/identity/wordmark.svg","assets/identity/icon.svg","assets/showcase/source/legacy-20261110/banner-1920.svg"]},
              "values":data,"native_manifest":str(manifest.relative_to(ROOT)) if manifest else None,
