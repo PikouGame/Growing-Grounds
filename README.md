@@ -47,18 +47,20 @@ See [INSTALL.txt](INSTALL.txt) for configuration and removal.
 Use your existing loader installation; the mod does not bundle UE4SS or require
 PalSchema. Steam Workshop deployment of this mod remains unverified.
 
-## What changes in 0.2.1-beta
+## What changes in 0.2.2-beta
 
-Choose your starting and maximum total Palbox boxes; set the range gain and cap
-independently. GG now shares one set of setting definitions across calculations,
-saved settings and sliders. This update also fixes reconstructed reward rows and
-late/recreated settings widgets, and removes the automatic-backup companion.
+The chest bonus now reads as the extra slots alone ("+9 slots") in the chest's
+title bar, just before Take All. The item grid keeps its native position, so its
+last row is no longer pushed out of view. If a long or translated chest name
+would reach the label, the label stays hidden instead of covering the name.
+Display only: storage, settings and saved data are unchanged.
 
-If upgrading from 0.2.0-beta, preserve your settings, remove the GG launcher
-wrapper and replace the mod folder as explained in [INSTALL.txt](INSTALL.txt).
-Existing archives are kept. The old `automaticBackups` option is ignored.
+If upgrading from 0.2.0-beta, first follow the
+[0.2.1-beta notes](publishing/release-0.2.1-beta.txt): preserve your settings,
+remove the GG launcher wrapper and replace the mod folder as explained in
+[INSTALL.txt](INSTALL.txt). The old `automaticBackups` option is ignored.
 
-See [release notes](publishing/release-0.2.1-beta.txt) for migration details.
+See [release notes](publishing/release-0.2.2-beta.txt).
 Historical notes remain in [publishing/](publishing/).
 
 ## Testing and current limits
@@ -81,6 +83,10 @@ through Proton/Wine before the final audit refactor. Its centralized settings an
 widget-lifecycle fixes are covered by automated checks, but this final refactor
 has not yet had a native game session. Smaller starting Palbox capacities and
 their save/reload lifecycle remain unverified.
+
+The 0.2.2 chest label was seen in game on a client of a dedicated server, in
+English, on a 25-slot chest showing "+9 slots". The Guild Chest and translated
+chest names have not been seen in game yet.
 
 ### Known limits
 
