@@ -34,6 +34,14 @@ local function widget(name,class)
     function w:SetFont(font) self.Font=copy(font) end
     function w:SetText(value) self.text=value;writes=writes+1 end
     function w:SetVisibility(value) self.visibility=value;visibilityWrites=visibilityWrites+1 end
+    function w:ForceLayoutPrepass() end
+    -- Slate reports zero for a Collapsed widget; text is about 5.5 units a character.
+    function w:GetDesiredSize()
+        if self.visibility==1 then return {X=0,Y=0} end
+        if self.desiredX then return {X=self.desiredX,Y=20} end
+        if self.text then return {X=utf8.len(self.text)*5.5,Y=15} end
+        return {X=0,Y=0}
+    end
     for _,field in ipairs({'ColorAndOpacity','ShadowColorAndOpacity','ShadowOffset'}) do
         w['Set'..field]=function(self,value) self[field]=copy(value) end
     end
@@ -71,6 +79,7 @@ local function chest(name,native,total)
     local box=widget(name..'.TitleBox','/Script/UMG.SizeBox');header:AddChild(box)
     view.Text_TargetContainerName=widget(name..'.Title','text');box:AddChild(view.Text_TargetContainerName)
     view.Text_TargetContainerName.Font={Size=20,TypefaceFontName='Regular'}
+    view.Text_TargetContainerName.desiredX=138 -- "Refined Metal Chest"
     view.Text_TargetContainerName.ShadowOffset={X=1,Y=1}
     view.Text_TargetContainerName.ShadowColorAndOpacity={R=0,G=0,B=0,A=1}
     return screen,view,overlay,grid,header
@@ -138,4 +147,25 @@ assert(view.TargetContainer.total==64,'presentation never changes capacity')
 local refined=chest('Refined',40,50)
 local native,bonus=C.values(refined)
 assert(native==40 and bonus==10,'native Refined Metal Chest regression: UI default -1, parameter40, actual50')
-print('PASS: extra count before the native buttons, grid untouched, Guild Chest, late replication, overflow, no idle writes/scans, cleanup and failed attach')
+local function logged(text) for _,line in ipairs(logs) do if line==text then return true end end end
+assert(logged('chest capacity label: 24 + 10 slots (title 138, label 50)'),'the first label logs both measured widths')
+-- A long translated name (Portuguese wall shelf, about 290 units) would run under the label.
+local shelf,sview,_,_,sheader=chest('Shelf',10,19)
+sview.Text_TargetContainerName.desiredX=290
+screens={shelf};tracked=screens;C.refresh()
+local slabel=sheader.children[2]
+assert(slabel.visibility==1 and slabel.text=='+9 emplacements','a label that would touch the name stays hidden')
+assert(logged('chest capacity label hidden: title 290 + label 83 wider than 317'))
+local quietText,quietVisibility=writes,visibilityWrites
+for _=1,100 do C.check() end
+assert(writes==quietText and visibilityWrites==quietVisibility,'a hidden long-name label is not measured again while open')
+-- Same count, other chest with a short name: measured again, while Hidden rather than Collapsed.
+sview.TargetContainer=container(30,19);shelf.TargetContainerId=sview.TargetContainer:GetId()
+sview.Text_TargetContainerName.desiredX=138;C.check()
+assert(slabel.visibility==4 and logged('chest capacity label: 10 + 9 slots (title 138, label 83)'),
+    'switching chests remeasures even when the count is unchanged')
+-- Slate has not laid the title out yet: keep the approved label rather than lose it.
+sview.TargetContainer=container(31,19);shelf.TargetContainerId=sview.TargetContainer:GetId()
+sview.Text_TargetContainerName.desiredX=0;C.check()
+assert(slabel.visibility==4 and logged('chest capacity label: 10 + 9 slots (width unmeasured)'))
+print('PASS: extra count before the native buttons, grid untouched, long names hidden, Guild Chest, late replication, overflow, no idle writes/scans, cleanup and failed attach')

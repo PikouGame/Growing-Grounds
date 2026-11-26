@@ -5,6 +5,9 @@ return function(E)
     -- Right edge of the label in the header canvas: the end of the 315-wide title
     -- zone (left 10), a few units before the native Take All button.
     local LABEL_RIGHT=333
+    -- The title starts at 10. A long or translated chest name can reach the
+    -- label: then the label stays hidden rather than drawn over the name.
+    local TITLE_LEFT,GAP=10,6
     local function integer(n) return type(n)=='number' and n>0 and n<math.huge and n%1==0 end
     local function same(a,b) return E.valid(a) and E.valid(b) and a:GetFullName()==b:GetFullName() end
     local function hide(record)
@@ -73,13 +76,38 @@ return function(E)
         label:SetColorAndOpacity({SpecifiedColor={R=0.27,G=0.78,B=0.60,A=1},ColorUseRule=0})
         label:SetShadowColorAndOpacity(title.ShadowColorAndOpacity)
         label:SetShadowOffset(title.ShadowOffset)
-        label:SetVisibility(4)
+        label:SetVisibility(2) -- shown only once measured
         local slot=header:AddChildToCanvas(label)
         slot:SetAnchors({Minimum={X=0,Y=0.5},Maximum={X=0,Y=0.5}})
         slot:SetAlignment({X=1,Y=0.5}) -- right-aligned, centred on the title line
         slot:SetPosition({X=LABEL_RIGHT,Y=0})
         slot:SetAutoSize(true)
         return {view=view,header=header,label=label}
+    end
+    -- Widths in header units after a prepass, or nil when Slate has not laid
+    -- them out yet (a closed or unconstructed tree reports zero).
+    local function widths(record)
+        local title=record.view.Text_TargetContainerName
+        if not E.valid(title) then return end
+        record.header:ForceLayoutPrepass()
+        local t,l=title:GetDesiredSize(),record.label:GetDesiredSize()
+        local function sized(s) return s and s.X>0 and s.X<math.huge end
+        if sized(t) and sized(l) then return t.X,l.X end
+    end
+    local function paint(record,value,native,bonus)
+        record.label:SetText(FText(value))
+        -- Hidden (not Collapsed) keeps the label in the layout, so it can be measured.
+        record.label:SetVisibility(2)
+        local title,label=widths(record)
+        if title and TITLE_LEFT+title+GAP>LABEL_RIGHT-label then
+            record.label:SetVisibility(1);record.hidden=true
+            E.log(string.format('chest capacity label hidden: title %d + label %d wider than %d',
+                math.floor(title+0.5),math.floor(label+0.5),LABEL_RIGHT-TITLE_LEFT-GAP))
+            return
+        end
+        record.label:SetVisibility(4);record.hidden=false
+        E.log(string.format('chest capacity label: %d + %d slots (%s)',native,bonus,
+            title and string.format('title %d, label %d',math.floor(title+0.5),math.floor(label+0.5)) or 'width unmeasured'))
     end
     local function update(screen)
         local key=screen:GetFullName()
@@ -93,11 +121,11 @@ return function(E)
         end
         if not record then record=attach(view);attached[key]=record end
         local value=string.format(E.texts().chestBonus,bonus)
-        if record.written~=value then
-            record.label:SetText(FText(value))
-            record.label:SetVisibility(4)
-            record.written=value;record.hidden=false
-            E.log(string.format('chest capacity label: %d + %d slots',native,bonus))
+        -- Another chest can show the same count under a longer name: measure again.
+        local key=value..'|'..id(screen.TargetContainerId)
+        if record.written~=key then
+            paint(record,value,native,bonus)
+            record.written=key
         end
     end
     local function visit(screens)
