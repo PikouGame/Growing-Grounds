@@ -149,10 +149,30 @@ def range_card(data):
     return svg("range",body,"Illustrated default radius: 35 m at level 1, 49 m at level 11, 70 m at level 26. No in-game boundary preview is depicted.")
 
 
-# PK's Metal Chest at base level 19 on 2026-11-26, client 0.2.2-beta: "+10 slots" in the title bar.
-CHEST_CAPTURE = "assets/showcase/growing-grounds-chest-title-label.png"
+# PK's empty Metal Chest at base level 19 on 2026-11-27, client 0.2.2-beta: 24 + 10 slots,
+# "+10 slots" in the title bar.
+CHEST_CAPTURE = "assets/showcase/growing-grounds-chest-empty.png"
 CHEST_CROP = (9, 10, 562, 567)
-CHEST_LEVEL, CHEST_BONUS = 19, 10
+CHEST_LEVEL, CHEST_BONUS, CHEST_NATIVE = 19, 10, 24
+# Slot borders measured in CHEST_CAPTURE (first and last border pixel of each column and row).
+CHEST_COLUMNS = [(36,107),(118,190),(201,272),(283,355),(366,437),(449,520)]
+CHEST_ROWS = [(64,135),(147,218),(229,301),(312,383),(394,466),(477,548)]
+
+
+def bonus_outline(pad=5):
+    """Outline, in CHEST_CAPTURE pixels, around the slots after the native ones (PK, 2026-11-27)."""
+    cols=len(CHEST_COLUMNS)
+    if CHEST_NATIVE%cols: raise SystemExit("The bonus outline expects the native slots to fill whole rows.")
+    first=CHEST_NATIVE//cols
+    full,rest=divmod(CHEST_BONUS,cols)
+    if first+full+(1 if rest else 0)>len(CHEST_ROWS): raise SystemExit("The capture has fewer rows than the bonus needs.")
+    left,right=CHEST_COLUMNS[0][0]-pad,CHEST_COLUMNS[-1][1]+pad
+    top=CHEST_ROWS[first][0]-pad
+    if not rest: return [(left,top),(right,top),(right,CHEST_ROWS[first+full-1][1]+pad),(left,CHEST_ROWS[first+full-1][1]+pad)]
+    step=CHEST_ROWS[first+full-1][1]+pad
+    inner=CHEST_COLUMNS[rest-1][1]+pad
+    bottom=CHEST_ROWS[first+full][1]+pad
+    return [(left,top),(right,top),(right,step),(inner,step),(inner,bottom),(left,bottom)]
 
 
 def chest_card(data):
@@ -168,8 +188,8 @@ def chest_card(data):
         body += [line(x,593,x,602,MUTED),text(x,626,label,22,MINT,anchor="middle")]
     body += [text(520,626,"Base level",22,MUTED,italic=True),
              text(72+(CHEST_LEVEL-1)*12,574-CHEST_BONUS*10,f"+{CHEST_BONUS}",25,WHITE,600,True,anchor="middle")]
-    # PK asked for the game's own Metal Chest window here, and nothing else: a capture at
-    # CHEST_LEVEL, cropped to the window and scaled only. No outline, label or caption.
+    # PK asked for the game's own Metal Chest window here: a capture at CHEST_LEVEL, cropped
+    # to the window and scaled. Its one mark is the bonus-slot outline he asked for on 2026-11-27.
     if data["levels"][CHEST_LEVEL-1]["chest"]!=CHEST_BONUS:
         raise SystemExit(f"The Metal Chest capture shows 24 + {CHEST_BONUS} slots at level {CHEST_LEVEL}; the defaults no longer give {CHEST_BONUS}.")
     left,upper,right,lower=CHEST_CROP
@@ -177,10 +197,15 @@ def chest_card(data):
     Image.open(ROOT/CHEST_CAPTURE).crop(CHEST_CROP).save(window)
     h=430
     w=round((right-left)*h/(lower-upper))
-    body.append(f'<image x="{1212-w}" y="188" width="{w}" height="{h}" preserveAspectRatio="none" '
+    x0,y0=1212-w,188
+    body.append(f'<image x="{x0}" y="{y0}" width="{w}" height="{h}" preserveAspectRatio="none" '
                 f'xlink:href="data:image/png;base64,{base64.b64encode(window.read_bytes()).decode()}"/>')
+    # The only mark on the capture: a turquoise outline around the bonus slots.
+    sx,sy=w/(right-left),h/(lower-upper)
+    points=" ".join(f"{x0+(x-left)*sx:.1f},{y0+(y-upper)*sy:.1f}" for x,y in bonus_outline())
+    body.append(f'<polygon points="{points}" fill="none" stroke="{TURQ}" stroke-width="3" stroke-linejoin="round"/>')
     body.append(footer("Default progression • Occupied extra slots are kept when lowering the cap"))
-    return svg("chests",body,f"18 bonus slots spread across 35 levels; {CHEST_BONUS} bonus slots at level {CHEST_LEVEL}. The Metal Chest window is a game capture at base level {CHEST_LEVEL} (24 + {CHEST_BONUS} slots, \"+{CHEST_BONUS} slots\" in its title bar), cropped and scaled only.")
+    return svg("chests",body,f"18 bonus slots spread across 35 levels; {CHEST_BONUS} bonus slots at level {CHEST_LEVEL}. The empty Metal Chest window is a game capture at base level {CHEST_LEVEL} ({CHEST_NATIVE} + {CHEST_BONUS} slots, \"+{CHEST_BONUS} slots\" in its title bar), cropped and scaled; a turquoise outline marks the {CHEST_BONUS} bonus slots.")
 
 
 def palbox_card(data):

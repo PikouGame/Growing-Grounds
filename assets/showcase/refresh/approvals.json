@@ -19,10 +19,10 @@
     },
     "chests": {
       "status": "approved locally by PK; not published",
-      "approved_date": "2026-11-26",
+      "approved_date": "2026-11-27",
       "files": {
-        "assets/showcase/refresh/growing-grounds-chests.svg": "f4098a498479b8c90fad10e5b8b8fae2a19d4aba2e064ece6472c1d1be3b7417",
-        "assets/showcase/refresh/growing-grounds-chests.png": "d2375a2a31aab05fa0801e4f0c2b258f3b8d24f7add4001afdc32312b1c1f83d"
+        "assets/showcase/refresh/growing-grounds-chests.svg": "37bad71e0a859cc7358a612256781815ccb1aee0add87165bb64f37c5fbd5785",
+        "assets/showcase/refresh/growing-grounds-chests.png": "6370852cfc37cb62c476fe615b883f6beabdb56fe8243fba017785ea1e661cbc"
       }
     }
   }
