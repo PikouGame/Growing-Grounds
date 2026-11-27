@@ -1,5 +1,7 @@
 -- Server-owned chest capacity. Baselines come from native chest parameters,
 -- never from a previously expanded container. Guild storage is handled once.
+-- The Feed Box and Cold Food Box (PalMapObjectPalFoodBoxModel) are enlarged like chests;
+-- their native size is the food box parameter component of the actor.
 return function(E)
     local S={dirty=true}
     local signature,jobs,cursor,pending=nil,{},1,false
@@ -59,10 +61,15 @@ return function(E)
         retained[job.name]=record
         return record
     end
-    local function capacity(model)
+    -- Each kind of box: its model class, the actor component that holds the native size, a log fallback.
+    local kinds={
+        {model='PalMapObjectItemChestModel',component='PalMapObjectItemChestParameterComponent',label='chest'},
+        {model='PalMapObjectPalFoodBoxModel',component='PalMapObjectFoodBoxParameterComponent',label='food box'},
+    }
+    local function capacity(model,component)
         local actor=model:GetActor()
         if not E.valid(actor) then return end
-        local class=object('/Script/Pal.PalMapObjectItemChestParameterComponent')
+        local class=object('/Script/Pal.'..component)
         if not E.valid(class) then return end
         for _,entry in ipairs(actor:K2_GetComponentsByClass(class)) do
             local n=entry:get().SlotNum
@@ -188,8 +195,8 @@ return function(E)
             if record then record.count=target;release(record,target) end
         end
         announce(job)
-        E.log(string.format('chest capacity %d -> %d (native %d, bonus cap %d)',
-            before,target,job.baseline,policy.maxChestBonusSlots))
+        E.log(string.format('chest capacity %d -> %d (native %d, bonus cap %d): %s',
+            before,target,job.baseline,policy.maxChestBonusSlots,job.label))
     end
     local function pump()
         if pending or cursor>#jobs then return end
@@ -256,15 +263,17 @@ return function(E)
             seen[name]=true
             jobs[#jobs+1]={container=container,name=name,baseline=baseline,base=base,actor=actor,label=label}
         end
-        for _,model in ipairs(E.objects.all('PalMapObjectItemChestModel')) do
-            local base=model:GetBaseCampModelBelongTo()
-            if E.valid(base) and base:IsAvailable() and not base.bTemporary and E.runtime.isAuthority(base) then
-                local module=model:GetItemContainerModule()
-                if E.valid(module) then
-                    local baseline,actor=capacity(model)
-                    -- The name is only for the log: without it the chest is still resized.
-                    local named,id=pcall(function()return model:TryGetMapObjectId():ToString()end)
-                    enqueue(module:GetContainer(),baseline,base,actor,named and id or 'chest')
+        for _,kind in ipairs(kinds) do
+            for _,model in ipairs(E.objects.all(kind.model)) do
+                local base=model:GetBaseCampModelBelongTo()
+                if E.valid(base) and base:IsAvailable() and not base.bTemporary and E.runtime.isAuthority(base) then
+                    local module=model:GetItemContainerModule()
+                    if E.valid(module) then
+                        local baseline,actor=capacity(model,kind.component)
+                        -- The name is only for the log: without it the box is still resized.
+                        local named,id=pcall(function()return model:TryGetMapObjectId():ToString()end)
+                        enqueue(module:GetContainer(),baseline,base,actor,named and id or kind.label)
+                    end
                 end
             end
         end
@@ -282,7 +291,7 @@ return function(E)
     end
     -- Models may exist before their actor parameters/shared inventory do.
     -- Construction notifications retry those arrivals without periodic scans.
-    for _,name in ipairs({'PalMapObjectItemChestParameterComponent','PalGuildItemStorage'}) do
+    for _,name in ipairs({'PalMapObjectItemChestParameterComponent','PalMapObjectFoodBoxParameterComponent','PalGuildItemStorage'}) do
         E.guard('storage notification '..name,function()
             NotifyOnNewObject('/Script/Pal.'..name,S.changed)
         end)

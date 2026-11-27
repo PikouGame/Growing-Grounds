@@ -67,4 +67,15 @@ live.PalGroupGuild=guilds
 assert(#O.all('PalGroupGuild')==1000,'an unseeded set finds the objects through its first scan')
 local late=obj('Guild1001');idle(late)
 assert(#O.all('PalGroupGuild')==1001 and counts.PalGroupGuild==1,'a seeded set takes new objects without a rescan')
+-- Feed Boxes and Cold Food Boxes are tracked like chests: seeded once, then fed by construction.
+local foodBox=obj('World1.FoodBox1')
+live.PalMapObjectPalFoodBoxModel={foodBox}
+assert(#O.all('PalMapObjectPalFoodBoxModel')==1 and counts.PalMapObjectPalFoodBoxModel==1)
+local newBox=obj('World1.FoodBox2');local seen=created
+hooks['/Script/Pal.PalMapObjectPalFoodBoxModel'](newBox)
+assert(#O.all('PalMapObjectPalFoodBoxModel')==2 and counts.PalMapObjectPalFoodBoxModel==1 and created==seen+1,
+    'a new food box appears without a rescan and reaches the construction callback')
+assert(#O.tracked('PalMapObjectPalFoodBoxModel')==2,'a seeded food box set can be read by frequent observers')
+newBox.alive=false
+assert(#O.all('PalMapObjectPalFoodBoxModel')==1,'a destroyed food box is dropped')
 print('PASS: no steady object scans, empty/late discovery, deletion, travel, identity reuse, static cache and registration fallback')

@@ -63,7 +63,7 @@ env.objects.install(function(name)
     if name=='PalBaseCampModel' or name=='PalPlayerState' then ExecuteInGameThreadWithDelay(500,refresh)
     elseif name=='BP_BuildObject_PalBoxV2_C' or name=='WBP_IngameMenu_Mission_C' or name=='WBP_ItemChest_C' then
         ExecuteInGameThreadWithDelay(100,refresh)
-    elseif name=='PalMapObjectItemChestModel' or name=='PalGroupGuild' then
+    elseif name=='PalMapObjectItemChestModel' or name=='PalMapObjectPalFoodBoxModel' or name=='PalGroupGuild' then
         Storage.changed()
     end
 end)

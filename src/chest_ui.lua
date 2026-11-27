@@ -36,8 +36,14 @@ return function(E)
             local model=param.MapObjectConcreteModel
             if not E.valid(model) then return end
             local actor=model:GetActor()
-            local class=E.objects.find('/Script/Pal.PalMapObjectItemChestParameterComponent')
-            if not E.valid(actor) or not E.valid(class) then return end
+            if not E.valid(actor) then return end
+            -- Same choice as server storage: a Feed Box or Cold Food Box keeps its native size on
+            -- the food box component, every other chest on the chest component.
+            local food=E.objects.find('/Script/Pal.PalMapObjectPalFoodBoxModel')
+            local name=E.valid(food) and model:IsA(food) and 'PalMapObjectFoodBoxParameterComponent'
+                or 'PalMapObjectItemChestParameterComponent'
+            local class=E.objects.find('/Script/Pal.'..name)
+            if not E.valid(class) then return end
             for _,entry in ipairs(actor:K2_GetComponentsByClass(class)) do
                 local component=entry:get()
                 if E.valid(component) and integer(component.SlotNum) then native=component.SlotNum;break end

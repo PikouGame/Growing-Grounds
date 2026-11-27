@@ -2,7 +2,7 @@ local root=assert(arg[1],'pass root with trailing slash')
 local realDofile=dofile
 local function run()
     local loops,hooks,timers={},{},{}
-    local counters={runtime=0,ui=0,storage=0,palbox=0}
+    local counters={runtime=0,ui=0,storage=0,palbox=0,changed=0}
     -- A preserved old config must not bring back the archived companion.
     local config={resetToVanilla=false,automaticBackups=true}
     local requested={}
@@ -11,7 +11,8 @@ local function run()
     os.execute=function() processes=processes+1;error('No companion may start') end
     local noop=function() end
     local function count(key) return function() counters[key]=counters[key]+1 end end
-    local objects={install=noop,all=function() return {} end}
+    local created
+    local objects={install=function(callback) created=callback end,all=function() return {} end}
     dofile=function(path)
         local name=assert(path:match('([^/]+)%.lua$'))
         requested[name]=true
@@ -31,7 +32,7 @@ local function run()
             if name=='chest_ui' then return {refresh=noop,check=noop} end
             if name=='world_settings' then return {refresh=noop,installHooks=noop} end
             if name=='palbox' then return {refresh=count('palbox')} end
-            if name=='storage' then return {refresh=count('storage'),changed=noop} end
+            if name=='storage' then return {refresh=count('storage'),changed=count('changed')} end
             if name=='changes' then return {install=noop} end
             error('unexpected dependency '..path)
         end
@@ -56,6 +57,11 @@ local function run()
     hooks['/Script/Pal.PalBaseCampModel:OnRep_Level_InGuildProperty']()
     table.remove(timers[0],1)()
     assert(counters.runtime==2 and counters.ui==2 and counters.storage==2 and counters.palbox==2,'an upgrade event refreshes runtime, ui and storage once each')
+    -- A constructed chest or food box (Feed Box, Cold Food Box) marks storage changed; other objects do not.
+    assert(counters.changed==0)
+    created('PalMapObjectItemChestModel');assert(counters.changed==1)
+    created('PalMapObjectPalFoodBoxModel');assert(counters.changed==2,'a new food box model marks storage changed')
+    created('PalGroupGuild');assert(counters.changed==3)
     dofile=realDofile
     os.execute=realExecute
 end

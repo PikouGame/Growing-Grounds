@@ -2,6 +2,7 @@ local root=assert(arg[1])
 local make=dofile(root..'src/chest_ui.lua')
 local created,writes,logs,errors,capacityReads,visibilityWrites=0,0,{},{},0,0
 local failAttach=false
+local foodClass,foodModelClass
 local function copy(v)
     if type(v)~='table' then return v end
     local result={};for k,x in pairs(v) do result[k]=copy(x) end;return result
@@ -55,7 +56,7 @@ local function container(number,total)
     function c:GetId() return {ID={A=number,B=0,C=0,D=0}} end
     return c
 end
-local function chest(name,native,total)
+local function chest(name,native,total,foodBox)
     local screen=widget(name,'screen');screen.active=true
     function screen:IsActivated() return self.active end
     local view=widget(name..'.View','view');screen.WBP_IngameMenu_Chest=view
@@ -63,10 +64,13 @@ local function chest(name,native,total)
     screen.TargetContainerId=view.TargetContainer:GetId()
     local component=widget(name..'.Parameter','native');component.SlotNum=native
     local actor=widget(name..'.Actor','actor')
-    function actor:K2_GetComponentsByClass()
-        capacityReads=capacityReads+1;return {{get=function() return component end}}
+    -- A food box actor carries the food box component only, as in the game.
+    function actor:K2_GetComponentsByClass(class)
+        capacityReads=capacityReads+1
+        if (class==foodClass)==(foodBox==true) then return {{get=function() return component end}} end
+        return {}
     end
-    local model=widget(name..'.Model','model')
+    local model=widget(name..'.Model',foodBox and foodModelClass or 'model')
     function model:GetActor() return actor end
     local param=widget(name..'.Param','param');param.MapObjectConcreteModel=model
     function screen:GetParam() return param end
@@ -89,11 +93,15 @@ local culture='en'
 local texts=dofile(root..'src/texts.lua')
 local guildSettings=widget('GameSettings','settings');guildSettings.GuildChestSlotNum=54
 local nativeClass=widget('ChestParameters','class')
+foodClass=widget('FoodBoxParameters','class')
+foodModelClass=widget('FoodBoxModel','class')
 local utility={GetGameSetting=function() return guildSettings end}
 local E={valid=function(o) return o and o:IsValid() end,texts=function() return texts.get(culture) end,
     log=function(s) logs[#logs+1]=s end,guard=function(_,fn) local ok,err=pcall(fn);if not ok then errors[#errors+1]=err end;return ok end,
     objects={find=function(s)
         if s=='/Script/Pal.PalMapObjectItemChestParameterComponent' then return nativeClass end
+        if s=='/Script/Pal.PalMapObjectFoodBoxParameterComponent' then return foodClass end
+        if s=='/Script/Pal.PalMapObjectPalFoodBoxModel' then return foodModelClass end
         if s=='/Script/Pal.Default__PalUtility' then return utility end
         return s
     end,all=function(name) assert(name=='WBP_ItemChest_C');scans=scans+1;return screens end,
@@ -168,4 +176,50 @@ assert(slabel.visibility==4 and logged('chest capacity label: 10 + 9 slots (titl
 sview.TargetContainer=container(31,19);shelf.TargetContainerId=sview.TargetContainer:GetId()
 sview.Text_TargetContainerName.desiredX=0;C.check()
 assert(slabel.visibility==4 and logged('chest capacity label: 10 + 9 slots (width unmeasured)'))
+-- Feed Box / Cold Food Box: native size from the food box component; label only when enlarged.
+do
+    culture='en'
+    local box,bview,_,_,bheader=chest('Cold Food Box',30,48,true)
+    screens={box};tracked=screens;C.refresh()
+    assert(#errors==2,table.concat(errors,';'))
+    local boxLabel=bheader.children[2]
+    assert(boxLabel and boxLabel.text=='+18 slots' and boxLabel.visibility==4,'an enlarged food box shows its extra slots')
+    assert(logged('chest capacity label: 30 + 18 slots (title 138, label 50)'))
+    local native,bonus=C.values(box)
+    assert(native==30 and bonus==18)
+    bview.TargetContainer.total=30;C.check()
+    assert(boxLabel.visibility==1,'a native food box has no label')
+    local plain=chest('Feed Box',30,30,true)
+    assert(C.values(plain)==nil,'a native food box has no extra slots to report')
+    -- Neither component gives a positive integer: no label, no error.
+    local broken,_,_,_,brokenHeader=chest('Broken Box',0,40,true)
+    screens={broken};tracked=screens;C.refresh()
+    assert(#errors==2 and #brokenHeader.children==1 and C.values(broken)==nil,'an unreadable native size shows nothing')
+    local missing=chest('No Component Box',30,40,true)
+    missing:GetParam().MapObjectConcreteModel:GetActor().K2_GetComponentsByClass=function() return {} end
+    assert(C.values(missing)==nil,'an actor with neither component shows nothing')
+    -- A food box actor that also carries a chest component: the box's type decides, as on the server.
+    local both=chest('Both Box',30,48,true)
+    local decoy=widget('Both Box.ChestParameter','native');decoy.SlotNum=20
+    local real=widget('Both Box.FoodParameter','native');real.SlotNum=30
+    both:GetParam().MapObjectConcreteModel:GetActor().K2_GetComponentsByClass=function(_,class)
+        if class==nativeClass then return {{get=function() return decoy end}} end
+        if class==foodClass then return {{get=function() return real end}} end
+        return {}
+    end
+    local n2,b2=C.values(both)
+    assert(n2==30 and b2==18,'a food box reads its own component even beside a chest component')
+    -- A chest whose actor also carries a food box component keeps reading the chest component.
+    local mixed=chest('Mixed Chest',24,34)
+    local mdecoy=widget('Mixed Chest.FoodParameter','native');mdecoy.SlotNum=40
+    local mreal=widget('Mixed Chest.ChestParameter','native');mreal.SlotNum=24
+    mixed:GetParam().MapObjectConcreteModel:GetActor().K2_GetComponentsByClass=function(_,class)
+        if class==foodClass then return {{get=function() return mdecoy end}} end
+        if class==nativeClass then return {{get=function() return mreal end}} end
+        return {}
+    end
+    local n3,b3=C.values(mixed)
+    assert(n3==24 and b3==10,'a chest reads the chest component even beside a food box component')
+    assert(bview.TargetContainer.total==30,'presentation never changes capacity')
+end
 print('PASS: extra count before the native buttons, grid untouched, long names hidden, Guild Chest, late replication, overflow, no idle writes/scans, cleanup and failed attach')

@@ -56,7 +56,13 @@ function base:GetLevel()return self.level end
 function base:GetGroupIdBelongTo()return {A=1,B=0,C=0,D=0} end
 local function chest(name,c,n)
     local actor=obj(name..'actor',{wakes=0,updates=0})
-    function actor:K2_GetComponentsByClass()return {{get=function()return {SlotNum=n}end}}end
+    -- Like the game: a chest actor carries the chest component, nothing for other classes.
+    function actor:K2_GetComponentsByClass(class)
+        if class and class:GetFullName():find('ItemChestParameterComponent',1,true) then
+            return {{get=function()return {SlotNum=n}end}}
+        end
+        return {}
+    end
     function actor:FlushNetDormancy()self.wakes=self.wakes+1 end
     function actor:ForceNetUpdate()self.updates=self.updates+1 end
     return obj(name,{GetActor=function()return actor end,
@@ -69,7 +75,7 @@ local w,wa=chest('wood model',wood,10)
 local m=chest('metal model',metal,24)
 local group=obj('guild model',{GetId=function()return base:GetGroupIdBelongTo()end,
     ItemStorage=obj('guild storage',{ItemContainer=guild})})
-local lists={PalBaseCampModel={base},PalMapObjectItemChestModel={w,m},PalGroupGuild={group,group}}
+local lists={PalBaseCampModel={base},PalMapObjectItemChestModel={w,m},PalMapObjectPalFoodBoxModel={},PalGroupGuild={group,group}}
 local E={range=Range,config={maxChestBonusSlots=20,resetToVanilla=false}}
 E.valid=function(o)return o and o:IsValid()end
 E.guard=function(_,fn)local ok,err=pcall(fn);if not ok then errors[#errors+1]=err end;return ok end
@@ -418,3 +424,88 @@ do
     E.objects.find=find
 end
 print('PASS: Guild Chest 54 -> 72/96, old20 -> 18 overflow preservation and reset from42')
+
+-- Feed Box and Cold Food Box: not chest models, native size on their own parameter component.
+do
+    for i=#errors,1,-1 do errors[i]=nil end
+    tableLevels=35;base.level=35;base.available=true;base.authority=true;base.bTemporary=false
+    E.config={maxChestBonusSlots=20,resetToVanilla=false}
+    E.log=function()end
+    local bonus=Range.storageBonus(35,Range.settings(E.config),35)
+    assert(bonus==18)
+    -- One chest in the same pass: neither kind may crowd out the other.
+    local pantry=container('pantry',24)
+    lists.PalMapObjectItemChestModel={(chest('pantry model',pantry,24))};lists.PalGroupGuild={}
+    owner.ReferencedObjects={foreign}
+    -- The actor answers only for the component class it is asked about; a chest component is a decoy.
+    local function foodBox(name,c,n,belongsTo)
+        local actor=obj(name..' actor',{wakes=0,updates=0,ready=true})
+        function actor:K2_GetComponentsByClass(class)
+            local want=class:GetFullName()
+            if want:find('FoodBoxParameterComponent',1,true) then
+                if not self.ready then return {} end
+                return {{get=function()return {SlotNum=n}end}}
+            elseif want:find('ItemChestParameterComponent',1,true) then
+                return {{get=function()return {SlotNum=n+1000}end}}
+            end
+            return {}
+        end
+        function actor:FlushNetDormancy()self.wakes=self.wakes+1 end
+        function actor:ForceNetUpdate()self.updates=self.updates+1 end
+        local model=obj(name,{GetActor=function()return actor end,
+            TryGetMapObjectId=function()return {ToString=function()return name end}end,
+            GetBaseCampModelBelongTo=function()return belongsTo end,
+            GetItemContainerModule=function()return obj('food module',{GetContainer=function()return c end})end})
+        return model,actor
+    end
+    local feed,cold=container('feed',30),container('cold',30)
+    local stray,loose=container('stray',30),container('loose',30)
+    local feedModel,feedActor=foodBox('feed box model',feed,30,base)
+    local coldModel=foodBox('cold box model',cold,30,base)
+    local outside=obj('foreign base',{authority=false,available=true})
+    function outside:IsAvailable()return true end
+    function outside:GetLevel()return 35 end
+    local strayModel=foodBox('stray box model',stray,30,nil)
+    local looseModel=foodBox('loose box model',loose,30,outside)
+    local late=container('late feed',30)
+    local lateModel,lateActor=foodBox('late feed model',late,30,base)
+    lateActor.ready=false
+    lists.PalMapObjectPalFoodBoxModel={feedModel,coldModel,strayModel,looseModel,lateModel}
+    local kept=feed:Get(0)
+    S=dofile(root..'src/storage.lua')(E);S.refresh()
+    assert(feed:Num()==30,'writes wait for game-thread work')
+    drain()
+    assert(#errors==0,table.concat(errors,'\n'))
+    assert(feed:Num()==30+bonus and cold:Num()==30+bonus,'a food box in an authority base grows by the bonus')
+    assert(pantry:Num()==24+bonus,'a chest grows in the same pass as the food boxes')
+    assert(stray:Num()==30 and loose:Num()==30,'a food box outside an authority base is untouched')
+    assert(late:Num()==30,'a food box without its parameter component is skipped, never sized from its container')
+    assert(feed:Get(0)==kept and kept.amount==3 and feedActor.wakes==1 and feedActor.updates==1)
+    for i=30,30+bonus-1 do
+        local x=feed:Get(i)
+        assert(x.SlotIndex==i and x.ContainerId==feed.id and x.bound and x:IsEmpty())
+    end
+    assert(#owner.ReferencedObjects==1+3*bonus,'only the grown chest and the two grown boxes hold lifetime references')
+    local scanned=scans.PalMapObjectPalFoodBoxModel
+    for _=1,5 do S.refresh();drain() end
+    assert(scans.PalMapObjectPalFoodBoxModel==scanned and #errors==0,'stable levels do not enumerate food boxes again')
+    -- The parameter arrives later: the construction notification brings the box back.
+    lateActor.ready=true
+    notifications['/Script/Pal.PalMapObjectFoodBoxParameterComponent']()
+    S.refresh();drain()
+    assert(late:Num()==30+bonus and #errors==0,'late food box parameters retry through creation notifications')
+    -- A lowered cap keeps an occupied slot above native size and everything else shrinks.
+    local high=feed:Get(34);high.amount=6
+    E.config.maxChestBonusSlots=0;S.refresh();drain()
+    assert(feed:Num()==35 and feed:Get(34)==high and high.amount==6 and cold:Num()==30 and late:Num()==30)
+    assert(pantry:Num()==24,'the chest shrinks with the food boxes')
+    -- A reset packs it into a free native slot and the box returns to native size.
+    E.config.resetToVanilla=true;S.refresh();drain();S.refresh();drain()
+    assert(feed:Num()==30 and cold:Num()==30 and feed:Get(0)==kept and #errors==0)
+    local found
+    for i=0,29 do if feed:Get(i)==high then found=i end end
+    assert(found and high.amount==6 and high.SlotIndex==found,'the occupied stack survives inside the native slots')
+    assert(stray:Num()==30 and loose:Num()==30)
+    assert(#owner.ReferencedObjects==2 and owner.ReferencedObjects[2]==high,'the moved stack keeps its lifetime reference; every other mod reference is released')
+end
+print('PASS: food boxes grow and reset like chests from their own parameter component, skip foreign and parameterless boxes, and retry on the component notification')
