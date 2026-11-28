@@ -25,16 +25,23 @@ return function(E)
         local cached=capacities[key]
         if cached and same(cached.container,container) then return cached.native end
         local native
-        if container.bIsGuildChestContainer then
+        -- The container's guild flag is set where the container is created and is not
+        -- replicated: a client of a dedicated server reads false. There the model of the
+        -- open chest says it, as the game's own chest screen asks it.
+        local guild,model=container.bIsGuildChestContainer,nil
+        if not guild then
+            local param=screen:GetParam()
+            model=E.valid(param) and param.MapObjectConcreteModel
+            if not E.valid(model) then return end
+            local class=E.objects.find('/Script/Pal.PalMapObjectGuildChestModel')
+            guild=E.valid(class) and model:IsA(class)
+        end
+        if guild then
             local settings=E.objects.find('/Script/Pal.Default__PalUtility'):GetGameSetting(screen)
             if E.valid(settings) then native=settings.GuildChestSlotNum end
         else
             -- The UI's Display Slot Num Default can be -1 (use actual size).
             -- Read the same native actor parameter used by server storage.
-            local param=screen:GetParam()
-            if not E.valid(param) then return end
-            local model=param.MapObjectConcreteModel
-            if not E.valid(model) then return end
             local actor=model:GetActor()
             if not E.valid(actor) then return end
             -- Same choice as server storage: a Feed Box or Cold Food Box keeps its native size on

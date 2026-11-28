@@ -95,6 +95,7 @@ local guildSettings=widget('GameSettings','settings');guildSettings.GuildChestSl
 local nativeClass=widget('ChestParameters','class')
 foodClass=widget('FoodBoxParameters','class')
 foodModelClass=widget('FoodBoxModel','class')
+local guildModelClass=widget('GuildChestModel','class')
 local utility={GetGameSetting=function() return guildSettings end}
 local E={valid=function(o) return o and o:IsValid() end,texts=function() return texts.get(culture) end,
     log=function(s) logs[#logs+1]=s end,guard=function(_,fn) local ok,err=pcall(fn);if not ok then errors[#errors+1]=err end;return ok end,
@@ -102,6 +103,7 @@ local E={valid=function(o) return o and o:IsValid() end,texts=function() return 
         if s=='/Script/Pal.PalMapObjectItemChestParameterComponent' then return nativeClass end
         if s=='/Script/Pal.PalMapObjectFoodBoxParameterComponent' then return foodClass end
         if s=='/Script/Pal.PalMapObjectPalFoodBoxModel' then return foodModelClass end
+        if s=='/Script/Pal.PalMapObjectGuildChestModel' then return guildModelClass end
         if s=='/Script/Pal.Default__PalUtility' then return utility end
         return s
     end,all=function(name) assert(name=='WBP_ItemChest_C');scans=scans+1;return screens end,
@@ -222,4 +224,31 @@ do
     assert(n3==24 and b3==10,'a chest reads the chest component even beside a food box component')
     assert(bview.TargetContainer.total==30,'presentation never changes capacity')
 end
-print('PASS: extra count before the native buttons, grid untouched, long names hidden, Guild Chest, late replication, overflow, no idle writes/scans, cleanup and failed attach')
+-- Guild Chest on a client of a dedicated server: the container's guild flag is set where the
+-- container is created and is not replicated, and the Guild Chest actor carries no chest
+-- parameter component. The model of the open chest says what it is.
+do
+    culture='en'
+    local before=#errors
+    local guild,gview,_,_,gheader=chest('Guild Chest',54,64)
+    local gmodel=guild:GetParam().MapObjectConcreteModel
+    gmodel.class=guildModelClass
+    gmodel:GetActor().K2_GetComponentsByClass=function() return {} end
+    assert(gview.TargetContainer.bIsGuildChestContainer==nil,'the client never receives the guild flag')
+    screens={guild};tracked=screens;C.refresh()
+    assert(#errors==before,table.concat(errors,';'))
+    local glabel=gheader.children[2]
+    assert(glabel and glabel.text=='+10 slots' and glabel.visibility==4,
+        'a client of a dedicated server sees the Guild Chest bonus')
+    assert(logged('chest capacity label: 54 + 10 slots (title 138, label 50)'))
+    local native,bonus=C.values(guild)
+    assert(native==54 and bonus==10)
+    gview.TargetContainer.total=54;C.check()
+    assert(glabel.visibility==1,'a native Guild Chest has no label')
+    -- The guild size is the game's setting, never a chest component the actor might carry.
+    local decoy=chest('Guild Chest With Component',24,64)
+    decoy:GetParam().MapObjectConcreteModel.class=guildModelClass
+    local n2,b2=C.values(decoy)
+    assert(n2==54 and b2==10,'the Guild Chest model reads the guild setting')
+end
+print('PASS: extra count before the native buttons, grid untouched, long names hidden, Guild Chest on host and client, late replication, overflow, no idle writes/scans, cleanup and failed attach')
