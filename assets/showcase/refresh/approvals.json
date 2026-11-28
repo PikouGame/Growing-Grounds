@@ -1,5 +1,5 @@
 {
-  "scope": "Only the radius, Palbox and chest cards shown to PK; no hero, other cards or publication approval.",
+  "scope": "Only the radius, Palbox, chest, torch and settings cards shown to PK; no hero, other cards or publication approval.",
   "assets": {
     "range": {
       "status": "approved locally by PK; not published",
@@ -23,6 +23,22 @@
       "files": {
         "assets/showcase/refresh/growing-grounds-chests.svg": "37bad71e0a859cc7358a612256781815ccb1aee0add87165bb64f37c5fbd5785",
         "assets/showcase/refresh/growing-grounds-chests.png": "6370852cfc37cb62c476fe615b883f6beabdb56fe8243fba017785ea1e661cbc"
+      }
+    },
+    "torch": {
+      "status": "approved locally by PK; not published",
+      "approved_date": "2026-11-28",
+      "files": {
+        "assets/showcase/refresh/growing-grounds-torch.svg": "ed310bd24b03376762521e1b25be1ebfa1d2d3edadb1b32ec909b01575b746cb",
+        "assets/showcase/refresh/growing-grounds-torch.png": "6b2b1118d1d46531f3673e0ec18da5e411725f04941a7ea5abc489d530498006"
+      }
+    },
+    "settings": {
+      "status": "approved locally by PK; not published",
+      "approved_date": "2026-11-28",
+      "files": {
+        "assets/showcase/refresh/growing-grounds-settings.svg": "0f7088fb9e068fe20bfae5cea337f36ec892b9487ca458e5feae91af93881d3b",
+        "assets/showcase/refresh/growing-grounds-settings.png": "9cad9f36e679e44a3a1df0874424785406eabc59efa735b47d279df280c8eabc"
       }
     }
   }

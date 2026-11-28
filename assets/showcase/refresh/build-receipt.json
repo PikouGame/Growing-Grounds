@@ -2,7 +2,9 @@
   "approval_status": {
     "chests": "approved locally; not published",
     "palbox": "approved locally; not published",
-    "range": "approved locally; not published"
+    "range": "approved locally; not published",
+    "settings": "approved locally; not published",
+    "torch": "approved locally; not published"
   },
   "native_manifest": "assets/showcase/refresh/native.json",
   "native_manifest_sha256": "12050f2484747559ee915eeca68a420d5561b535cc969b9b1d44a5974554b6c3",
@@ -29,7 +31,7 @@
     "config.lua": "f95354c198812d279c21b2b5eb12ec4cfb08f208f38ddcdc5d80f0695625689c",
     "src/range.lua": "8e99f6c0efeb1565dc85e1a1645148d364573f9713da764372cf917af9f2c301"
   },
-  "state": "Listing refresh draft for 0.2.3-beta; the torch and settings cards await PK; not published",
+  "state": "Listing refresh draft for 0.2.3-beta; cards approved by PK; not published",
   "values": {
     "chestSlotStep": 6.0,
     "growthPercentPerLevel": 4.0,
