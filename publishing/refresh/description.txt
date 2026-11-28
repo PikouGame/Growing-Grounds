@@ -6,9 +6,9 @@ Give your base room to grow—and enjoy the moment it does. Every base upgrade b
 
 Choose your gain per upgrade and maximum bonus independently. Defaults give +4% per upgrade, capped at +100%. Nearby bases can limit expansion. Each upgrade celebrates with the blue wave and rising glow.
 
-[Image: growing-grounds-chests.png — Chest bonus: 18 bonus slots spread across the 35 base levels, 6 of them by level 12. The game's Metal Chest window at base level 12 shows 24 + 6 slots.]
+[Image: growing-grounds-chests.png — Chest bonus: 18 bonus slots spread across the 35 base levels, 10 of them by level 19. The game's empty Metal Chest window at base level 19 shows +10 slots in its title bar, with its 10 bonus slots outlined.]
 
-Chests gain up to 18 bonus slots, spread across the base levels. Guild Chests receive the bonus once for their shared inventory. Occupied extra slots stay until emptied when you lower the cap.
+Chests gain up to 18 bonus slots, spread across the base levels, and the Feed Box and Cold Food Box grow the same way. Guild Chests receive the bonus once for their shared inventory. Occupied extra slots stay until emptied when you lower the cap.
 
 [Image: growing-grounds-palbox.png — Regular Palbox capacity illustrated: 32 starting boxes to 64 total boxes, with whole boxes unlocking gradually.]
 
@@ -28,6 +28,6 @@ Compatibility and known issues: https://github.com/leloraxe/Growing-Grounds#test
 Share your experience
 
 We'd love to see what you build! Share your base, leave a comment, or report a bug so we can investigate and improve Growing Grounds together.
-https://github.com/leloraxe/Growing-Grounds/issues
+https://www.nexusmods.com/palworld/mods/6047?tab=posts
 
 Made with OpenAI Codex and Claude under LeLorax's direction. Unofficial Palworld mod. Free to use; reuploads, published modifications and reuse require permission.
