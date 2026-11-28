@@ -526,3 +526,47 @@ snapshot.chestCurrent=9;snapshot.chestNext=10;UI.refresh()
 assert(created==countBefore+1 and rewardSection.Slot.position.Y==enabledY,
     'reenabling reconstructs exactly one chest row and restores the section height')
 print('PASS: detached disabled reward releases layout and ownership before reenable')
+
+-- The fourth bonus is a whole percent like the range row, without its metres.
+language='en';UI.refresh()
+snapshot.atMaximum=false;snapshot.torchCurrent=340;snapshot.torchNext=350
+local before=created
+UI.refresh()
+local torch=rowTitled(Texts.get('en').torchRow)
+assert(torch and created==before+1 and torch.Image_Icon.texture==texture)
+assert(torch.visibility==4 and torch.Text_Num_Pre.value=='340%' and torch.Text_Num_Aft.value=='350%','torch shows percentages')
+assert(rewardSection.Slot.position.Y+rewardSection.Slot.size.Y==300,'torch row keeps the separator fixed')
+assert(torch.SizeBox_Aft.WidthOverride==nativeBase.SizeBox_Aft.WidthOverride,'torch shares the value columns')
+for _,culture in ipairs({'en','fr','de','ja'}) do
+    language=culture;UI.refresh()
+    assert(torch.Text_Efefct.value==Texts.get(culture).torchRow)
+    for _,width in ipairs({520,588,632}) do
+        for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout({nativePal,nativeBase,torch},width,dpi) end
+    end
+end
+language='en';UI.refresh()
+snapshot.torchCurrent=350;snapshot.torchNext=350;UI.refresh()
+assert(torch.Text_Num_Pre.value=='350%' and torch.Text_Num_Aft.value=='350%' and torch.Image_Arrow.visibility==4,'plateau keeps both values')
+snapshot.torchCurrent=10;snapshot.torchNext=20;UI.refresh()
+assert(torch.Text_Num_Pre.value=='10%' and torch.Text_Num_Aft.value=='20%','level 1 starts at the first step')
+snapshot.torchNext=nil;UI.refresh()
+assert(torch.Text_Num_Aft.value=='' and torch.Image_Arrow.visibility==2 and torch.SizeBox_Aft.visibility==2,'a missing next value hides its column')
+snapshot.torchNext=20;snapshot.atMaximum=true;UI.refresh()
+assert(torch.SizeBox_Aft.visibility==2,'at the maximum the next column is hidden');snapshot.atMaximum=false
+reconstruct(torch)
+assert(torch.Text_Efefct.value==Texts.get('en').torchRow and torch.Text_Num_Pre.value=='10%' and torch.Image_Icon.texture==texture,'a rebuilt torch row keeps its value')
+snapshot.torchCurrent=nil;snapshot.torchNext=nil;UI.refresh()
+assert(torch.visibility==1,'no torch value (off, old server, pending) hides the row')
+reconstruct(torch)
+snapshot.torchCurrent=0;snapshot.torchNext=10;UI.refresh()
+assert(torch.visibility==4 and torch.Text_Num_Pre.value=='0%' and torch.Text_Num_Aft.value=='10%')
+-- A native reconstruction can remove the row just as the server switches the torch off.
+local torchY=rewardSection.Slot.position.Y
+torch:RemoveFromParent()
+snapshot.torchCurrent=nil;snapshot.torchNext=nil;UI.refresh()
+assert(rewardSection.Slot.position.Y==torchY+36,'a missing disabled torch row releases its height')
+reconstruct(torch)
+assert(torch.Text_Efefct.value=='None','a detached disabled torch row loses ownership')
+before=created;snapshot.torchCurrent=10;snapshot.torchNext=20;UI.refresh()
+assert(created==before+1 and rewardSection.Slot.position.Y==torchY,'reenabling reconstructs one torch row and restores the height')
+print('PASS: torch row percentages, plateau, maximum, localization, disable/enable and reconstruction')

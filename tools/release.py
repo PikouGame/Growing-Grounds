@@ -20,6 +20,7 @@ RUNTIME = [
     'assets/gg-mark.svg', 'assets/gg-mark.png',
     'assets/chest-bonus.svg', 'assets/chest-bonus.png',
     'assets/palbox-bonus.svg', 'assets/palbox-bonus.png',
+    'assets/torch-bonus.svg', 'assets/torch-bonus.png',
     'assets/contour-gradient.svg', 'assets/contour-gradient.png',
     'assets/ground-wave.svg', 'assets/ground-wave.png',
 ]

@@ -12,7 +12,11 @@ return function(E, Runtime)
         {key='range', label='Base Range Bonus', text='rangeRow', icon='base-range.png'},
         {key='chest', label='Bonus Chest Slots', text='chestRow', icon='chest-bonus.png'},
         {key='palbox', label='Palbox Boxes', text='palboxRow', icon='palbox-bonus.png'},
+        -- Whole percent like the range row, without its metres: the value text carries the sign-free '%'.
+        {key='torch', label='Torch Burn Time', text='torchRow', icon='torch-bonus.png', suffix='%'},
     }
+    local suffixes={}
+    for _,spec in ipairs(specs) do suffixes[spec.key]=spec.suffix or '' end
     local function gain(value) return string.format('%.0f', value - 100) end
     local mint = {SpecifiedColor={R=0.27,G=0.78,B=0.60,A=1},ColorUseRule=0}
     local metreGap = 3
@@ -205,12 +209,13 @@ return function(E, Runtime)
     local function paint(row, entry)
         local state=entry.state
         if entry.kind=='range' then paintRange(row,state,entry.title);return end
+        local suffix=suffixes[entry.kind]
         local current,nextValue=state[entry.kind..'Current'],state[entry.kind..'Next']
         row:SetEffectInfo(current,nextValue or current,state.atMaximum,state.canLevelup)
         row.Image_Icon:SetBrushFromTexture(row.Texture,false)
         row.Text_Efefct:SetText(text(entry.title))
-        row.Text_Num_Pre:SetText(text(tostring(current)))
-        row.Text_Num_Aft:SetText(text(nextValue and tostring(nextValue) or ''))
+        row.Text_Num_Pre:SetText(text(current..suffix))
+        row.Text_Num_Aft:SetText(text(nextValue and nextValue..suffix or ''))
         local showNext=not state.atMaximum and nextValue~=nil
         row.Image_Arrow:SetVisibility(showNext and SelfHitTestInvisible or Hidden)
         row.SizeBox_Aft:SetVisibility(showNext and SelfHitTestInvisible or Hidden)
@@ -254,7 +259,7 @@ return function(E, Runtime)
         state.canLevelup=screen.CanLevelup
         local rows,signatures={},{}
         local needsLayout=false
-        local enabled={range=state.rangeEnabled~=false,chest=state.chestCurrent~=nil,palbox=state.palboxCurrent~=nil}
+        local enabled={range=state.rangeEnabled~=false,chest=state.chestCurrent~=nil,palbox=state.palboxCurrent~=nil,torch=state.torchCurrent~=nil}
         for _,spec in ipairs(specs) do
             local row
             for index=0,parent:GetChildrenCount()-1 do

@@ -146,6 +146,11 @@ local function torch(current,following)
         'torch '..tostring(snapshot.torchCurrent)..'/'..tostring(snapshot.torchNext)..' expected '..tostring(current)..'/'..tostring(following))
 end
 torch(100,110)
+local function torchRow(current,following)
+    local reward=row('torchRow')
+    assert(reward.visibility==4 and reward.Text_Num_Pre.value==current..'%' and reward.Text_Num_Aft.value==following..'%','torch row '..current)
+end
+torchRow(100,110)
 host.level=11
 local upgraded=publish()
 local orders=0
@@ -186,6 +191,7 @@ UI.refresh();values('rangeRow',40,44)
 deliver(changed,'scale');deliver(changed,'radius')
 values('rangeRow',70,77);values('chestRow',12,14);values('palboxRow',24,26)
 torch(63,69) -- round(200*11/35), round(200*12/35)
+torchRow(63,69)
 fixture.setLanguage('fr');UI.refresh()
 values('rangeRow',70,77);values('palboxRow',24,26)
 local created,writes,prepasses=fixture.counters()
@@ -214,6 +220,6 @@ complete(publish());torch(63,69)
 server.config.resetToVanilla=true
 complete(publish())
 assert(component.RelativeScale3D.Y<9409,'reset publishes no torch cap');torch(nil,nil)
-for _,key in ipairs({'rangeRow','chestRow','palboxRow'}) do assert(row(key).visibility==1,'reset hides '..key) end
+for _,key in ipairs({'rangeRow','chestRow','palboxRow','torchRow'}) do assert(row(key).visibility==1,'reset hides '..key) end
 assert(remote.AreaRange==3500 and server.runtime.apply(remote)==false,'client never gains authority')
 print('PASS: persisted server policy through real runtime/preview/UI, 24 delivery orders, reopen, localization, idle and reset')
