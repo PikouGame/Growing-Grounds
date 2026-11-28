@@ -80,7 +80,7 @@ local Texts=dofile(root..'src/texts.lua')
 local language='en'
 E.texts=function() return Texts.get(language) end
 local W=dofile(root..'src/world_settings.lua')(E)
-W.setup(menu,a,false);assert(#panel.children==5,'World Settings shows five rows')
+W.setup(menu,a,false);assert(#panel.children==6,'World Settings shows six rows')
 assert(logs[#logs]=='World Settings: range growth/cap, chest and Palbox start/total rows ready',tostring(logs[#logs]))
 assert(panel.children[2].Text_OptionTitle.text=='Growing Grounds: Maximum range bonus')
 assert(panel.children[2].tip==Texts.get('en').rangeCapTip)
@@ -92,7 +92,7 @@ assert(store.get(a).maxChestBonusSlots==18,'chest slider changes only its draft'
 assert(menu.IsEditedSettingFlag and menu.IsEditedInCustomSetting)
 assert(store.get(a).maxRangeBonusPercent==100,'drag is draft only')
 W.saved(outer,false);assert(store.get(a).maxRangeBonusPercent==100,'native save failure must not commit')
-W.setup(menu,a,false);assert(#panel.children==5 and panel.children[2].value==100,'cancel/reopen discards draft without duplicates')
+W.setup(menu,a,false);assert(#panel.children==6 and panel.children[2].value==100,'cancel/reopen discards draft without duplicates')
 assert(panel.children[3].value==18,'cancel discards chest draft')
 assert(panel.children[2].min==0 and panel.children[2].max==300)
 assert(panel.children[2].OverrideSliderStepValue==1 and panel.children[3].OverrideSliderStepValue==6)
@@ -146,7 +146,7 @@ local text=files['world-settings.ini']
 assert(text:find('growthPercentPerLevel',1,true),'the rate is persisted with its cap')
 assert(text:find('['..b..']\ngrowthPercentPerLevel=0\nmaxRangeBonusPercent=100\nmaxChestBonusSlots=24\n',1,true),'the world that was off is written off')
 assert(text:find('['..a..']\ngrowthPercentPerLevel=5\nmaxRangeBonusPercent=80\nmaxChestBonusSlots=12\n',1,true))
-assert(lines(text)==1+3*6,'one comment line and six lines per section, got '..lines(text))
+assert(lines(text)==1+3*7,'one comment line and seven lines per section, got '..lines(text))
 old=factory('',Range,{maxRangeBonusPercent=250,maxChestBonusSlots=20},fs)
 assert(old.get(b).growthPercentPerLevel==0,'a world that was off stays off after the rewrite, whatever the default')
 assert(old.get(a).maxRangeBonusPercent==80 and old.get(third).maxRangeBonusPercent==40)
@@ -173,7 +173,7 @@ for growth,expected in pairs({[4]=100,[5]=100,[0]=100}) do
     assert(factory('',Range,config,fs).get(b).maxRangeBonusPercent==expected)
 end
 files['world-settings.ini']=saved
-print('PASS: legacy world/config growth is preserved, growth 0 stays off, sections persist all five current settings')
+print('PASS: legacy world/config growth is preserved, growth 0 stays off, sections persist all six current settings')
 
 W.setup(menu,a,false)
 W.change(panel.children[2],0);W.change(panel.children[3],0)
@@ -184,6 +184,23 @@ W.saved(outer,true);W.setup(menu,a,false)
 assert(store.get(a).maxRangeBonusPercent==0 and store.get(a).maxChestBonusSlots==0)
 assert(panel.children[2].value==0 and panel.children[3].value==0,'disabled caps persist on reopen')
 print('PASS: both caps explicitly display Off at zero and persist independently')
+
+W.setup(menu,a,false)
+do
+    local torch=panel.children[#panel.children]
+    local function torchText() return torch.WBP_OptionSettings_ListContentSlider.BP_PalTextBlock_Value.text end
+    assert(torch.value==350 and torchText()=='+350%')
+    W.change(torch,0);assert(torchText()=='Off','torch 0 shows Off')
+    W.saved(outer,true);W.setup(menu,a,false);torch=panel.children[#panel.children]
+    assert(E.settings.get(a).maxTorchBonusPercent==0 and torch.value==0,'torch Off persists on reopen')
+    assert(E.settings.get(b).maxTorchBonusPercent==350,'other worlds keep their torch cap')
+    W.change(torch,1000);assert(torchText()=='+1000%');W.saved(outer,true)
+    assert(E.settings.get(a).maxTorchBonusPercent==1000)
+    W.setup(menu,a,false);torch=panel.children[#panel.children]
+    W.change(torch,350);W.saved(outer,true)
+    assert(E.settings.get(a).maxTorchBonusPercent==350)
+end
+print('PASS: torch slider shows Off at zero, +% at the limit and persists per world')
 
 local slider=panel.children[2].WBP_OptionSettings_ListContentSlider
 slider.BP_PalTextBlock_Value:SetText('0')
@@ -199,7 +216,10 @@ print('PASS: native post-notification rewrites, keyboard/mouse repaint, unowned 
 -- The slider maxima are the shared limits, not copies of them.
 -- The cleanup test above closed the menu; reopen it, which builds a fresh row group.
 menu.alive=true;W.setup(menu,a,false)
-local rows={panel.children[#panel.children-3],panel.children[#panel.children-2],panel.children[#panel.children-1],panel.children[#panel.children]}
+local rows={panel.children[#panel.children-4],panel.children[#panel.children-3],panel.children[#panel.children-2],panel.children[#panel.children-1]}
+local torchRow=panel.children[#panel.children]
+assert(torchRow.max==Range.limits.maxTorchBonusPercent and torchRow.min==0 and torchRow.OverrideSliderStepValue==10 and torchRow.value==350)
+assert(torchRow.WBP_OptionSettings_ListContentSlider.BP_PalTextBlock_Value.text=='+350%' and torchRow.tip==Texts.get(language).torchCapTip)
 assert(rows[1].max==Range.limits.maxRangeBonusPercent and rows[2].max==Range.limits.maxChestBonusSlots,'slider maxima equal Range.limits')
 -- One source: with the chest limit raised in a fresh copy of the modules, settings and slider follow.
 local raised=dofile(root..'src/range.lua')
@@ -286,7 +306,7 @@ do
     language='fr'
     W.setup(menu,a,false)
     -- Earlier blocks rebuilt the rows; the live pair is the last one in this mock's panel.
-    local range,chest=panel.children[#panel.children-3],panel.children[#panel.children-2]
+    local range,chest=panel.children[#panel.children-4],panel.children[#panel.children-3]
     local function shown(row) return row.WBP_OptionSettings_ListContentSlider.BP_PalTextBlock_Value.text end
     assert(range.Text_OptionTitle.text==french.rangeCapTitle and range.tip==french.rangeCapTip)
     assert(chest.Text_OptionTitle.text==french.chestCapTitle and chest.tip==french.chestCapTip)
@@ -308,7 +328,7 @@ print('PASS: World Settings rows, tooltips and Off follow the game language')
 
 -- Start/end sliders enforce a consistent pair and only commit on native save.
 W.setup(menu,a,false)
-local start,pages=panel.children[#panel.children-1],panel.children[#panel.children]
+local start,pages=panel.children[#panel.children-2],panel.children[#panel.children-1]
 assert(start.min==1 and start.max==96 and pages.min==1 and pages.max==96)
 assert(start.OverrideSliderStepValue==1 and pages.OverrideSliderStepValue==1)
 local before=E.settings.get(a)
@@ -333,7 +353,7 @@ print('PASS: Palbox start/total sliders, coupled bounds, draft/cancel, atomic pe
 
 -- Rate and cap are separate controls: editing/disabling one preserves the other.
 W.setup(menu,a,false)
-local growth,cap=panel.children[#panel.children-4],panel.children[#panel.children-3]
+local growth,cap=panel.children[#panel.children-5],panel.children[#panel.children-4]
 W.change(cap,140);W.change(growth,4);W.saved(outer,true)
 assert(E.settings.get(a).growthPercentPerLevel==4 and E.settings.get(a).maxRangeBonusPercent==140)
 W.change(growth,0);W.saved(outer,true)
@@ -374,11 +394,12 @@ local menu3=obj('menu3',{ScrollBox_DifficultySetting=ordered,WorldSettings_BaseC
     WorldSettings_MaxBuildingLimitNum=building,GetOwningPlayer=function() end})
 local before=E.settings.get(a).growthPercentPerLevel
 W.setup(menu3,a,false)
-assert(#ordered.children==10)
+assert(#ordered.children==11)
 assert(ordered.children[1]==worker and ordered.children[2]==building and ordered.children[3]==caution)
 assert(ordered.children[4].Text_OptionTitle.text==Texts.get(language).rangeGrowthTitle)
 assert(ordered.children[8].Text_OptionTitle.text==Texts.get(language).palboxCapTitle)
-assert(ordered.children[9]==random and ordered.children[10]==travel)
+assert(ordered.children[9].Text_OptionTitle.text==Texts.get(language).torchCapTitle)
+assert(ordered.children[10]==random and ordered.children[11]==travel)
 assert(random.pending==12345 and travel.pending==false and building.pending==444)
 assert(random.Slot.Padding.Left==31 and random.Slot.Padding.Bottom==12 and random.Slot.HorizontalAlignment==2)
 assert(travel.Slot.VerticalAlignment==1)
@@ -403,7 +424,7 @@ for _,missing in ipairs({'panel','example','class'}) do
     assert(#latePanel.children==0)
     delayed.alive=true
     W.refresh()
-    assert(#latePanel.children==5,'late '..missing..' retries without reopening the menu')
+    assert(#latePanel.children==6,'late '..missing..' retries without reopening the menu')
     local count=#latePanel.children
     W.refresh();assert(#latePanel.children==count,'reconciliation does not duplicate rows')
 end
@@ -412,10 +433,10 @@ print('PASS: late panel/example/class complete setup through ordinary reconcilia
 local removed=ordered.children[5]
 removed:RemoveFromParent()
 W.change(ordered.children[4],7)
-assert(#ordered.children==10 and ordered.children[5]~=removed)
+assert(#ordered.children==11 and ordered.children[5]~=removed)
 assert(ordered.children[5].Text_OptionTitle.text==Texts.get(language).rangeCapTitle,
     'a recreated setting returns to the group instead of the end of the native list')
-assert(ordered.children[9]==random and ordered.children[10]==travel,
+assert(ordered.children[10]==random and ordered.children[11]==travel,
     'repair still preserves native tail order and values')
 local repaired=ordered.children[5]
 local capBefore=repaired.value
@@ -434,9 +455,9 @@ do
         maxChestBonusSlots=40,startingPalboxBoxes=8,maxPalboxBoxes=64,unknownSetting=999})
     local expected='; Growing Grounds per-world settings. Keep when updating.\n\n'
         ..'['..a..']\ngrowthPercentPerLevel=0.125\nmaxRangeBonusPercent=57.3\n'
-        ..'maxChestBonusSlots=42\nstartingPalboxBoxes=8\nmaxPalboxBoxes=64\n\n'
+        ..'maxChestBonusSlots=42\nstartingPalboxBoxes=8\nmaxPalboxBoxes=64\nmaxTorchBonusPercent=350\n\n'
         ..'['..b..']\ngrowthPercentPerLevel=4\nmaxRangeBonusPercent=100\n'
-        ..'maxChestBonusSlots=18\nstartingPalboxBoxes=32\nmaxPalboxBoxes=64\n'
+        ..'maxChestBonusSlots=18\nstartingPalboxBoxes=32\nmaxPalboxBoxes=64\nmaxTorchBonusPercent=350\n'
     assert(files['world-settings.ini']==expected,'canonical serialization changed bytes')
     files['world-settings.ini']=expected..'unknownSetting=999\n'
     local loaded=factory('',Range,{},fs)

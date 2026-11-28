@@ -16,7 +16,7 @@ do
     local defaults=Range.settings()
     local Texts=dofile(root..'src/texts.lua')
     local fields=Range.settingFields()
-    assert(#fields==5,'five canonical world settings')
+    assert(#fields==6,'six canonical world settings')
     for _,spec in ipairs(fields) do
         assert(shipped[spec.key]==spec.default and defaults[spec.key]==spec.default,
             'editable config and runtime defaults disagree for '..spec.key)
@@ -729,6 +729,51 @@ assert(Range.settings({maxPalboxBoxes=16}).startingPalboxBoxes==16)
 assert(Range.settings({startingPalboxBoxes=0,maxPalboxBoxes=999}).startingPalboxBoxes==1)
 assert(Range.settings({startingPalboxBoxes=0,maxPalboxBoxes=999}).maxPalboxBoxes==96)
 for _,bad in ipairs({0,-1,1.5,math.huge,0/0,'8'}) do assert(not pcall(Range.palboxTotal,bad)) end
+-- Torch burn time: the cap is spread over all maxLevel levels, counted from level 1.
+assert(Range.limits.maxTorchBonusPercent==1000)
+do
+    local field
+    for _,spec in ipairs(Range.settingFields()) do if spec.key=='maxTorchBonusPercent' then field=spec end end
+    assert(field and field.default==350 and field.min==0 and field.max==1000 and field.step==10
+        and field.display=='+%g%%' and field.format=='%d' and field.title=='torchCapTitle' and field.tip=='torchCapTip')
+end
+assert(Range.settings().maxTorchBonusPercent==350)
+assert(Range.settings({maxTorchBonusPercent=0}).maxTorchBonusPercent==0,'0 switches the torch bonus off')
+assert(Range.settings({maxTorchBonusPercent=5000}).maxTorchBonusPercent==1000)
+assert(Range.settings({maxTorchBonusPercent=-40}).maxTorchBonusPercent==0)
+assert(Range.settings({maxTorchBonusPercent=123.4}).maxTorchBonusPercent==123)
+for _,bad in ipairs({0/0,math.huge,-math.huge,'x'}) do
+    assert(Range.settings({maxTorchBonusPercent=bad}).maxTorchBonusPercent==350,'unusable value falls back to the default')
+end
+assert(Range.settings({maxRangeBonusPercent=50}).maxTorchBonusPercent==350,'old sections keep the torch default')
+for level,bonus in pairs({[1]=10,[2]=20,[11]=110,[34]=340,[35]=350,[36]=350,[999]=350}) do
+    assert(Range.torchBonus(level,350,35)==bonus,'torch level '..level)
+end
+assert(Range.torchBonus(1,350)==10 and Range.torchBonus(35,350)==350,'the game maximum level defaults to 35')
+for _,levels in ipairs({2,35,40,50}) do
+    for level=1,levels do
+        local expected=math.min(1000,math.floor(1000*level/levels+.5))
+        assert(Range.torchBonus(level,1000,levels)==expected,levels..' levels, level '..level)
+        assert(Range.torchBonus(level,0,levels)==0)
+    end
+    assert(Range.torchBonus(levels,777,levels)==777 and Range.torchBonus(levels+5,777,levels)==777)
+end
+-- An exact half rounds up and the result never passes the cap or goes down with the level.
+assert(Range.torchBonus(1,50,4)==13 and Range.torchBonus(1,10,4)==3)
+for cap=0,1000,10 do
+    local last=-1
+    for level=1,35 do
+        local value=Range.torchBonus(level,cap,35)
+        assert(value>=last and value<=cap and value%1==0);last=value
+    end
+    assert(last==cap)
+end
+-- A replicated cap is server-authored: bounded, but never snapped to the settings step.
+assert(Range.torchBonus(35,355,35)==355)
+for _,bad in ipairs({-1,1001,1.5,math.huge,0/0,'350'}) do assert(not pcall(Range.torchBonus,1,bad,35),'cap '..tostring(bad)) end
+for _,bad in ipairs({0,-1,1.5,math.huge,0/0,'8'}) do assert(not pcall(Range.torchBonus,bad,350,35),'level '..tostring(bad)) end
+assert(Range.torchBonus(35,350,'x')==350 and Range.torchBonus(1,350,0)==10 and Range.torchBonus(1,350,1.5)==10,'a bad level table falls back to 35')
+print('PASS: torch bonus is counted from level 1, capped, step-free for replicated caps; the setting clamps and 0 is off')
 print('PASS: Palbox total/start bounds, spread, custom level tables, fixed size and legacy migration')
 
 do

@@ -4,7 +4,8 @@
 local Range = {}
 
 -- The one source of the setting maxima: clamps, sliders and the preview decoder derive from it.
-Range.limits = {growthPercentPerLevel=20,maxRangeBonusPercent=300, maxChestBonusSlots=42, maxPalboxBoxes=96}
+Range.limits = {growthPercentPerLevel=20,maxRangeBonusPercent=300, maxChestBonusSlots=42, maxPalboxBoxes=96,
+    maxTorchBonusPercent=1000}
 Range.chestSlotStep = 6
 
 -- Canonical world settings in persistence/UI order. Historical migration and
@@ -20,6 +21,8 @@ local definitions = {
         format='%d', title='palboxStartTitle', tip='palboxStartTip'},
     {key='maxPalboxBoxes', default=64, min=1, limit='maxPalboxBoxes', step=1,
         format='%d', title='palboxCapTitle', tip='palboxCapTip'},
+    {key='maxTorchBonusPercent', default=350, min=0, limit='maxTorchBonusPercent', step=10,
+        format='%d', display='+%g%%', title='torchCapTitle', tip='torchCapTip'},
 }
 local byKey = {}
 for _, spec in ipairs(definitions) do byKey[spec.key] = spec end
@@ -75,8 +78,12 @@ function Range.settings(settings)
     local start = settings.startingPalboxBoxes
     if not finite(start) then start = byKey.startingPalboxBoxes.default end
     start = math.floor(math.max(byKey.startingPalboxBoxes.min, math.min(maximum, start)) + 0.5)
+    -- Torch burn time: whole percent, 0 switches it off.
+    local torch = settings.maxTorchBonusPercent
+    if not finite(torch) then torch = byKey.maxTorchBonusPercent.default end
+    torch = math.floor(math.max(byKey.maxTorchBonusPercent.min, math.min(limits.maxTorchBonusPercent, torch)) + 0.5)
     return {growthPercentPerLevel=growth, maxRangeBonusPercent=math.max(byKey.maxRangeBonusPercent.min, math.min(limits.maxRangeBonusPercent, cap)),
-        maxChestBonusSlots=slots, startingPalboxBoxes=start, maxPalboxBoxes=maximum}
+        maxChestBonusSlots=slots, startingPalboxBoxes=start, maxPalboxBoxes=maximum, maxTorchBonusPercent=torch}
 end
 
 -- A cap spread evenly over the game's base levels: level 1 gives 0, the last
@@ -117,6 +124,20 @@ end
 function Range.palboxTotal(level, settings, maxLevel)
     local policy = Range.settings(settings)
     return policy.startingPalboxBoxes + spread(policy.maxPalboxBoxes-policy.startingPalboxBoxes, level, maxLevel)
+end
+
+-- Torch burn-time bonus in percent at a base level. Unlike spread() it counts
+-- from level 1: the cap is divided over all maxLevel levels, so level 1 already
+-- gives cap/maxLevel and the last level gives the whole cap. A replicated cap is
+-- server-authored, so it is only bounded, never snapped to the settings step.
+function Range.torchBonus(level, cap, maxLevel)
+    validLevel(level)
+    assert(finite(cap) and cap >= 0 and cap % 1 == 0 and cap <= Range.limits.maxTorchBonusPercent,
+        'invalid torch bonus cap')
+    if not (finite(maxLevel) and maxLevel >= 1 and maxLevel % 1 == 0) then maxLevel = 35 end
+    if level >= maxLevel then return cap end
+    -- Integer numerators keep an exact half rounding up.
+    return math.min(cap, math.floor((2 * cap * level + maxLevel) / (2 * maxLevel)))
 end
 
 function Range.radius(originalRadius, level, settings)
