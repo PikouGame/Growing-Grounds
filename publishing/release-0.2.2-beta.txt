@@ -1,14 +1,20 @@
-Growing Grounds 0.2.2-beta — chest bonus in the title bar
+Growing Grounds 0.2.2-beta — feeding boxes grow too
 
-- The chest bonus now reads as the extra slots alone ("+9 slots") in the chest's title bar, just before Take All. It no longer sits above the item grid, so the grid keeps its native position and its last row is no longer pushed out of view.
-- If a long or translated chest name would reach the label, the label stays hidden instead of covering the name.
-- Display only: storage, settings, migrations and saved data are unchanged.
+- The Feed Box and Cold Food Box now gain the same bonus slots as your chests, and your Pals eat from the extra slots. Lowering the cap keeps occupied slots until they are emptied, as for chests.
+- The chest bonus now reads as the extra slots alone ("+10 slots") in the chest's title bar, just before Take All. It no longer sits above the item grid, so the grid keeps its native position and its last row is no longer pushed out of view. If a long or translated chest name would reach the label, the label stays hidden instead of covering the name.
+- The Guild Chest now shows its bonus when you play on a dedicated server. The slots were already there; only the label was missing.
+- While you place a new Palbox, its boundary shows the size your guild's bases have at your level instead of the original size. On a dedicated server, a player whose guild has no base left still sees the original size until the Palbox is placed.
+- The mod's quarter-second check does less work, and a dedicated server skips the part only a player needs.
+- Settings, migrations and the saved format are unchanged.
 
 Updating
-Close the game/server. Keep config.lua and world-settings.ini / .bak, then replace the BaseRangeGrowth folder on host/server and clients. Coming from 0.2.0-beta or older, follow the 0.2.1-beta update notes first.
+Close the game/server and keep a world backup. Keep config.lua and world-settings.ini / .bak, then replace the BaseRangeGrowth folder on host/server and clients. Feeding boxes grow as soon as the server loads the world. Coming from 0.2.0-beta or older, follow the 0.2.1-beta update notes first.
+
+Removing the mod
+The reset described in INSTALL.txt now also returns feeding boxes to their native size. Without a reset, the game keeps an enlarged box and its contents.
 
 Validation
-The title-bar label was seen in game on a client of a dedicated server, in English, on a 25-slot chest showing "+9 slots". The long-name check, the Guild Chest and translated chest names are covered by automated checks only. Physical Windows and Workshop installation remain unverified. No FPS benchmark is claimed.
+Seen in game on a dedicated server with one client, in English, through Proton/Wine: "+10 slots" in the title bar of a Metal Chest and of the Guild Chest; a Cold Food Box grown from 30 to 40 slots at base level 20, with a Pal eating from the 40th slot; the boundary of a Palbox being placed taking the guild's radius (64.4 m at base level 22). A Feed Box grown from 6 to 11 slots kept them when its world was saved and reloaded without the mod. The boundary's timing when the Palbox is taken in hand, the placement boundary on a host or in solo, the long-name check and translated chest names are covered by automated checks only. Carriers filling extra slots have not been observed. Physical Windows and Workshop installation remain unverified. No FPS benchmark is claimed.
 
 We'd love your comments, experiences and bug reports so we can investigate and improve Growing Grounds:
 https://www.nexusmods.com/palworld/mods/6047?tab=posts

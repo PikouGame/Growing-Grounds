@@ -49,11 +49,18 @@ PalSchema. Steam Workshop deployment of this mod remains unverified.
 
 ## What changes in 0.2.2-beta
 
-The chest bonus now reads as the extra slots alone ("+9 slots") in the chest's
-title bar, just before Take All. The item grid keeps its native position, so its
-last row is no longer pushed out of view. If a long or translated chest name
-would reach the label, the label stays hidden instead of covering the name.
-Display only: storage, settings and saved data are unchanged.
+- **Feeding boxes grow too.** The Feed Box and Cold Food Box gain the same bonus
+  slots as your chests, and your Pals eat from the extra slots.
+- **A clearer chest label.** The bonus reads as the extra slots alone ("+10 slots")
+  in the chest's title bar, just before Take All. The item grid keeps its native
+  position, and a long or translated chest name hides the label instead of being
+  covered by it.
+- **Guild Chest on dedicated servers.** Its bonus label now shows there too.
+- **True-to-size placement.** While you place a new Palbox, its boundary shows the
+  size your guild's bases have at your level instead of the original size.
+- **Lighter background checks**, on servers and clients.
+
+Settings, migrations and the saved format are unchanged.
 
 If upgrading from 0.2.0-beta, first follow the
 [0.2.1-beta notes](publishing/release-0.2.1-beta.txt): preserve your settings,
@@ -84,9 +91,12 @@ widget-lifecycle fixes are covered by automated checks, but this final refactor
 has not yet had a native game session. Smaller starting Palbox capacities and
 their save/reload lifecycle remain unverified.
 
-The 0.2.2 chest label was seen in game on a client of a dedicated server, in
-English, on a 25-slot chest showing "+9 slots". The Guild Chest and translated
-chest names have not been seen in game yet.
+For 0.2.2, seen in game on a dedicated server with one client, in English: the
+"+10 slots" label on a Metal Chest and on the Guild Chest, a Cold Food Box grown
+from 30 to 40 slots with a Pal eating from the last one, and the boundary of a
+Palbox being placed taking the guild's radius. Its timing when the Palbox is taken
+in hand, the placement boundary on a host or in solo, and translated or long chest
+names have not been seen in game yet.
 
 ### Known limits
 
@@ -97,6 +107,7 @@ This is a beta. These still need broader in-game verification:
 - saving World Settings and starting a new world;
 - placement rejection near another base;
 - Pal work and resource access throughout the expanded area;
+- carriers filling the extra slots of chests and feeding boxes;
 - the full reset and removal lifecycle;
 - other range mods installed alongside;
 - native Windows for this beta, long sessions and other hardware.

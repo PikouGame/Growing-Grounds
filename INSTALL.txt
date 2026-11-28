@@ -18,11 +18,14 @@ limits. Buildings outside the resulting boundary may lose coverage. Keep a backu
 0.1.3 does not change those gameplay rules. It removes development keyboard
 shortcuts entirely; an old debug=true option is ignored. No test hotkey is needed.
 
-Updating to 0.2.2-beta: display change only. The chest bonus now shows as
-"+N slots" in the chest's title bar, before Take All; storage, settings and saved
-data are unchanged. Keep config.lua and world-settings.ini / .bak, and replace the
-BaseRangeGrowth folder on host/server and clients. Coming from 0.2.0-beta or older,
-read the 0.2.1-beta notes below first.
+Updating to 0.2.2-beta: the Feed Box and Cold Food Box now gain the same bonus
+slots as chests, as soon as the server loads the world. The chest bonus now shows
+as "+N slots" in the chest's title bar, before Take All, and on the Guild Chest of
+a dedicated server too. A Palbox being placed shows its boundary at the size of
+your guild's bases. Settings and the saved format are unchanged. Keep config.lua
+and world-settings.ini / .bak, and replace the BaseRangeGrowth folder on
+host/server and clients. Coming from 0.2.0-beta or older, read the 0.2.1-beta
+notes below first.
 
 Updating to 0.2.1-beta: independent growthPercentPerLevel is restored
 alongside the maximum bonus. Existing values are used within 0..20%; a missing
@@ -51,6 +54,7 @@ Configuration
 - maxChestBonusSlots=18: bonus chest slots at the last base level, spread evenly
   over all levels (with 18: 1 at level 2, 5 at level 10, 18 at level 35).
   Bonus limit 0..42 in steps of 6; other values round to the nearest step. Guild Chests share one bonus for the whole guild.
+  The Feed Box and Cold Food Box get the same bonus as chests.
   Lower limits retain occupied overflow slots until they are emptied.
 - startingPalboxBoxes=32: TOTAL boxes at base level 1, minimum 1, maximum 96.
 - maxPalboxBoxes=64: TOTAL boxes at the final base level, including starting boxes.
@@ -105,15 +109,16 @@ The effect uses one procedural mesh and a native glow material; no moving mesh
 rebuilds, repeated ground scans during playback or speculative idle scans.
 
 Remove/reset
-Expanded radii can be saved by the game, and enlarged chests are: deleting the mod
-alone leaves each chest at its enlarged size, with its items in place. To return the
-world to its original sizes first, set resetToVanilla=true on the SERVER, restart and
-load the world. Radii go back to the original. Each chest goes back to its native
-size; stacks sitting above it are first moved into free native slots, in the same
-order. A chest holding more stacks than its native size keeps the slots in use:
+Expanded radii can be saved by the game, and enlarged chests and feeding boxes are:
+deleting the mod alone leaves each one at its enlarged size, with its items in place.
+To return the world to its original sizes first, set resetToVanilla=true on the
+SERVER, restart and load the world. Radii go back to the original. Each chest and
+feeding box goes back to its native size; stacks sitting above it are first moved
+into free native slots, in the same order. A chest holding more stacks than its native size keeps the slots in use:
 UE4SS.log names it ("ItemChest_02 keeps 30 slots instead of 24 until the slots above
 are emptied") and it shrinks once you empty them. Occupied slots are never removed.
-The "reset complete: N chests at native size" message covers chests only.
+The "reset complete: N chests at native size" message covers chests and feeding
+boxes only.
 Before removing GG, each player must also join with reset enabled and move
 all Pals out of bonus Palbox boxes into the original boxes, then close the
 Palbox. Offline players are not checked by an online player’s reset.
@@ -136,6 +141,8 @@ The UI and radius replication were observed in game. Standalone checks cover
 settings, spacing, authority, preview, UI layout and animation lifecycle.
 Chest growth, save/reload, client item transfers, occupied-slot protection across
 a restart, empty-slot removal and garbage collection were checked natively.
+Feeding-box growth, a Pal eating from an extra slot and the Guild Chest label on a
+dedicated server were seen in game; carriers filling extra slots were not.
 World Settings rows were checked in the normal new-world menu, then cancelled.
 An earlier intermittent client crash remains unattributed; this release is not
 claimed to fix it. Saving World Settings, starting a new world, placement
