@@ -81,7 +81,7 @@ local language='en'
 E.texts=function() return Texts.get(language) end
 local W=dofile(root..'src/world_settings.lua')(E)
 W.setup(menu,a,false);assert(#panel.children==6,'World Settings shows six rows')
-assert(logs[#logs]=='World Settings: range growth/cap, chest and Palbox start/total rows ready',tostring(logs[#logs]))
+assert(logs[#logs]=='World Settings: range growth/cap, chest and Palbox start/total rows and torch cap slider ready',tostring(logs[#logs]))
 assert(panel.children[2].Text_OptionTitle.text=='Growing Grounds: Maximum range bonus')
 assert(panel.children[2].tip==Texts.get('en').rangeCapTip)
 assert(panel.children[3].Text_OptionTitle.text=='Growing Grounds: Maximum bonus chest slots')
@@ -322,7 +322,7 @@ do
     language='en'
     W.setup(menu,a,false)
     assert(range.Text_OptionTitle.text=='Growing Grounds: Maximum range bonus' and chest.tip==Texts.get('en').chestCapTip)
-    assert(logs[#logs]=='World Settings: range growth/cap, chest and Palbox start/total rows ready','the log stays in English')
+    assert(logs[#logs]=='World Settings: range growth/cap, chest and Palbox start/total rows and torch cap slider ready','the log stays in English')
 end
 print('PASS: World Settings rows, tooltips and Off follow the game language')
 
