@@ -516,7 +516,8 @@ return function(E, Runtime)
             end
         end
         -- The game's own titles follow its language too: the one title scale is fitted again when they change.
-        local nativeTitles=rows.pal.Text_Efefct:GetText():ToString()..'|'..rows.base.Text_Efefct:GetText():ToString()
+        local function title(row) return E.valid(row) and E.valid(row.Text_Efefct) and row.Text_Efefct:GetText():ToString() or '' end
+        local nativeTitles=title(rows.pal)..'|'..title(rows.base)
         if grid.nativeTitles~=nativeTitles then needsLayout=true end
         if needsLayout then
             local shown=arrange(grid,rows,enabled)
