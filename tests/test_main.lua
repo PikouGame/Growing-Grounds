@@ -2,7 +2,7 @@ local root=assert(arg[1],'pass root with trailing slash')
 local realDofile=dofile
 local function run()
     local loops,hooks,timers={},{},{}
-    local counters={runtime=0,ui=0,storage=0,palbox=0,changed=0}
+    local counters={runtime=0,ui=0,storage=0,palbox=0,torch=0,changed=0}
     -- A preserved old config must not bring back the archived companion.
     local config={resetToVanilla=false,automaticBackups=true}
     local requested={}
@@ -33,6 +33,7 @@ local function run()
             if name=='world_settings' then return {refresh=noop,installHooks=noop} end
             if name=='palbox' then return {refresh=count('palbox')} end
             if name=='storage' then return {refresh=count('storage'),changed=count('changed')} end
+            if name=='torch' then return {refresh=count('torch')} end
             if name=='changes' then return {install=noop} end
             error('unexpected dependency '..path)
         end
@@ -56,12 +57,14 @@ local function run()
     table.remove(timers[0],1)()
     hooks['/Script/Pal.PalBaseCampModel:OnRep_Level_InGuildProperty']()
     table.remove(timers[0],1)()
-    assert(counters.runtime==2 and counters.ui==2 and counters.storage==2 and counters.palbox==2,'an upgrade event refreshes runtime, ui and storage once each')
+    assert(counters.runtime==2 and counters.ui==2 and counters.storage==2 and counters.palbox==2 and counters.torch==2,'an upgrade event refreshes runtime, ui and storage once each')
     -- A constructed chest or food box (Feed Box, Cold Food Box) marks storage changed; other objects do not.
     assert(counters.changed==0)
     created('PalMapObjectItemChestModel');assert(counters.changed==1)
     created('PalMapObjectPalFoodBoxModel');assert(counters.changed==2,'a new food box model marks storage changed')
     created('PalGroupGuild');assert(counters.changed==3)
+    -- A new torch only schedules a refresh; it is not a storage change.
+    created('PalMapObjectTorchModel');assert(counters.changed==3 and #timers[500]>=1)
     dofile=realDofile
     os.execute=realExecute
 end

@@ -36,6 +36,7 @@ env.chestUI=dofile(root .. 'src/chest_ui.lua')(env)
 local WorldSettings = dofile(root .. 'src/world_settings.lua')(env)
 local Storage = dofile(root .. 'src/storage.lua')(env)
 local Palbox = dofile(root .. 'src/palbox.lua')(env)
+local Torch = dofile(root .. 'src/torch.lua')(env)
 local pending = false
 local function refresh()
     if pending then return end
@@ -44,6 +45,7 @@ local function refresh()
         guard('runtime refresh', Runtime.refresh)
         guard('storage refresh', Storage.refresh)
         guard('Palbox refresh', Palbox.refresh)
+        guard('torch refresh', Torch.refresh)
         guard('UI refresh', UI.refresh)
         guard('chest UI refresh', env.chestUI.refresh)
         guard('World Settings refresh', WorldSettings.refresh)
@@ -65,6 +67,7 @@ env.objects.install(function(name)
         ExecuteInGameThreadWithDelay(100,refresh)
     elseif name=='PalMapObjectItemChestModel' or name=='PalMapObjectPalFoodBoxModel' or name=='PalGroupGuild' then
         Storage.changed()
+    elseif name=='PalMapObjectTorchModel' then ExecuteInGameThreadWithDelay(500,refresh)
     end
 end)
 -- Keep the slow reconciliation, but do not make a real upgrade wait for it.
