@@ -814,6 +814,18 @@ assert(rewardSection.Slot.position.Y==148-expectedExtra(6,2),'fewer tasks refit 
 taskRows[2].visibility=1;taskRows[4].visibility=1;taskRows[1].visibility=4;taskRows[3].visibility=4;taskCount=2
 UI.refresh();assertSection(6)
 -- Hidden rows keep their room; a measured height replaces 72, and a zero measurement is never used.
+-- With four tasks the bound is tight (6 rows alone would rise 66, four task slots allow less), so each rule below moves the result.
+assert(expectedExtra(6,4)<expectedExtra(6,3),'four tasks bound tighter than three')
+setTasks(3);taskRows[4].visibility=2;taskCount=4
+UI.refresh();assertSection(6)
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6,4),'a Hidden 4th row keeps its room')
+taskRows[4].height=0;UI.refresh()
+assertSection(6)
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6,4),'a zero height on the 4th row falls back to 72')
+taskRows[4].height=72;taskRows[4].visibility=4;taskRows[1].height=90
+UI.refresh()
+assert(rewardSection.Slot.position.Y-8-titleHeight>=-212+94+76*3,'a measured taller first row moves the bound of four tasks')
+taskRows[1].height=72
 taskRows[2].visibility=2;taskRows[4].visibility=1;taskCount=3
 UI.refresh();assertSection(6)
 taskRows[3].height=0;UI.refresh()
