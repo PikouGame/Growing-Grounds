@@ -18,6 +18,15 @@ limits. Buildings outside the resulting boundary may lose coverage. Keep a backu
 0.1.3 does not change those gameplay rules. It removes development keyboard
 shortcuts entirely; an old debug=true option is ignored. No test hotkey is needed.
 
+Torch burn time (next release): torches inside a base burn longer as the base
+levels up, up to +350% at the last level by default (maxTorchBonusPercent, 0
+turns it off). Update the server and every client together. The server now
+sends the torch cap with the Palbox preview, and a 0.2.2-beta client cannot read
+that preview: on such a client the Palbox Boxes row and the outer boundary
+preview disappear while the server's torch cap is above 0. Level, range and
+chest rows still show. Setting the cap to 0 on the server avoids this until
+everybody has updated.
+
 Updating to 0.2.2-beta: the Feed Box and Cold Food Box now gain the same bonus
 slots as chests, as soon as the server loads the world. The chest bonus now shows
 as "+N slots" in the chest's title bar, before Take All, and on the Guild Chest of
