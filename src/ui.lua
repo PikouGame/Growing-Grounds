@@ -28,6 +28,8 @@ return function(E, Runtime)
     -- Grid geometry, in the reward canvas' units (the same frame as the 4-task list above it).
     local rowGap, cellGap = 2, 2 -- between grid rows, and around each cell
     local taskBottom, taskClearance, titleLift, titleFallback = 92, 4, 4, 21 -- 4th task slot, margin, title offset, title height
+    -- The reward section's native frame (CampInfo canvas: Top 148, 656 x 152; inner box 138 high).
+    local nativeTop, nativeHeight, nativeInner = 148, 152, 138
     local nativeArea = 108 -- the game's room for rewards: three rows of 32 + 4
     local valuesFloor = 12 -- the values line never shrinks below this height
     local sizeBoxClass, canvasClass = '/Script/UMG.SizeBox', '/Script/UMG.CanvasPanel'
@@ -202,10 +204,16 @@ return function(E, Runtime)
         if not E.valid(section) or not E.valid(section.Slot) or not section.Slot:IsA('/Script/UMG.CanvasPanelSlot') then return true end
         if not grid.position then
             local p, size = section.Slot:GetPosition(), section.Slot:GetSize()
-            grid.position, grid.size = {X=p.X,Y=p.Y}, {X=size.X,Y=size.Y}
+            -- A grid left by an earlier run sits in a section that run already moved: its slot is no
+            -- baseline. The native frame is the game's own (the bottom edge never moves), so use it.
+            if grid.adopted then
+                grid.position, grid.size = {X=p.X,Y=nativeTop}, {X=size.X,Y=nativeHeight}
+            else
+                grid.position, grid.size = {X=p.X,Y=p.Y}, {X=size.X,Y=size.Y}
+            end
             if E.valid(inner.Slot) and inner.Slot:IsA('/Script/UMG.CanvasPanelSlot') then
                 local box = inner.Slot:GetSize()
-                grid.inner = {X=box.X,Y=box.Y}
+                grid.inner = {X=box.X,Y=grid.adopted and nativeInner or box.Y}
             end
         end
         local function sized(size) return size and size.Y>0 and size.Y<math.huge end
@@ -362,6 +370,7 @@ return function(E, Runtime)
             if number and number >= 1 and number <= 3 then grid.boxes[number] = child end
         end
         local adopted = #grid.boxes == 3
+        grid.adopted = adopted
         if not adopted then grid.boxes = {} end
         for index = 1, 3 do
             if adopted then

@@ -755,3 +755,20 @@ anyLine.GetDesiredSize=real
 snapshot.chestCurrent=10;snapshot.chestNext=11;UI.refresh()
 assertSection(6)
 print('PASS: 2 x 3 grid in declared order, reflow of 2..6 rows, section clears 0..4 tasks, three widths x three DPI x en/fr/ja/de, idle and Construct leave cells, no zero commit')
+
+-- A grid left in the tree by an earlier run is adopted; its section, already moved, still returns to native.
+setRows(true,true,true,true)
+assert(rewardSection.Slot.position.Y<148,'the section is risen when the script reloads')
+local gridsBefore=grids
+hook=nil
+UI=dofile(root..'src/ui.lua')(E,Runtime)
+UI.refresh()
+assert(grids==gridsBefore,'the grid is adopted, not duplicated')
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6),'adopted: same fit as before the reload')
+setRows(false,false,false,false)
+assert(rewardSection.Slot.position.Y==148 and rewardSection.Slot.size.Y==152 and rowStack.Slot.size.Y==138,
+    'an adopted grid returns the section to the native frame')
+setRows(true,true,true,true)
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6) and rowStack.Slot.size.Y==138+expectedExtra(6),
+    'and fits again from the same baseline')
+print('PASS: an adopted grid keeps the native baseline and returns to native, then fits again')
