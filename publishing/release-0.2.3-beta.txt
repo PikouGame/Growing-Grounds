@@ -1,9 +1,9 @@
 Growing Grounds 0.2.3-beta — torches burn longer
 
-- A fourth bonus: torches inside your base burn longer as the base levels up. By default the bonus is +10% at base level 1 and +350% at level 35, so a torch burns 4.5 times its native time at the last level. The Torch, both Wall Torches, the Candle Stand, the Fire Stand and both Fireplaces count; lamps and campfires do not. A new world setting, maxTorchBonusPercent (0..1000%, steps of 10), sets the bonus at the last level; 0 turns it off. The server decides it, so only the server needs the setting.
+- A fourth bonus: torches inside your base burn longer as the base levels up. By default the bonus is +10% at base level 1 and +350% at level 35, so a torch burns 4.5 times its native time at the last level. The Torch, both Wall Torches, the Candle Stand, the Fire Stand and both Fireplaces count; lamps and campfires do not. A new world setting, maxTorchBonusPercent (0..1000%; the World Settings slider moves in steps of 10), sets the bonus at the last level; 0 turns it off. The server decides it, so only the server needs the setting.
 - The Base Level Reward screen now lays the rewards out in a grid of two columns and three rows, one line per reward: the title on the left, the current and next values on the right. The titles share one size, the values keep their full size, and the section is wider. The range row shows its percentage only, without metres, in the grid. The section stays clear of the task rows shown above it.
 - A torch you light is extended when you light it; a lit torch is extended again after the server restarts or a world is loaded, because the game does not save the longer burn time.
-- Settings and the saved format are unchanged. A config.lua without the new line uses the default (+350%).
+- Existing settings keep their values; each world gains a maxTorchBonusPercent line in world-settings.ini at its next save, which older versions ignore. A config.lua without the new line uses the default (+350%).
 
 Updating
 Close the game/server and keep a world backup. Keep config.lua and world-settings.ini / .bak, then replace the BaseRangeGrowth folder on host/server and clients. UPDATE THE SERVER AND ALL CLIENTS TOGETHER: a 0.2.2-beta or older 0.2.x client on a 0.2.3-beta server with the torch bonus above 0 loses the Palbox Boxes row and the outer boundary preview of the Base Upgrade screen (range and chest rows still show). Setting maxTorchBonusPercent=0 on the server avoids this until everybody has updated. Coming from 0.2.0-beta or older, follow the 0.2.1-beta update notes first.
@@ -12,7 +12,7 @@ Removing the mod
 The reset described in INSTALL.txt now also gives torches their native burn time back, and hides the torch row with the other Growing Grounds rows. A torch already lit keeps the time it had until it goes out.
 
 Validation
-Seen in game on a dedicated server with one client, in English, through Proton/Wine: the reward grid at base level 23; the server log reporting 3 torches written and 2 lit torches extended at start, and 3 written and 3 lit extended after later restarts. A Pal relighting a torch at night, the grid at one to three task rows, and non-English layouts have not been seen in game: they are covered by automated checks only. Physical Windows and Workshop installation remain unverified. No FPS benchmark is claimed.
+Seen in game on a dedicated server with one client, in English, through Proton/Wine: the reward grid at base level 23; the server log reporting 3 torches written and 2 lit torches extended at start, and 3 written and 3 lit extended after later restarts. A Pal relighting a torch at night, the grid at two or three task rows, and non-English layouts have not been seen in game: they are covered by automated checks only. The longer burn itself was timed on a test copy of the server, not watched in game. Physical Windows and Workshop installation remain unverified. No FPS benchmark is claimed.
 
 We'd love your comments, experiences and bug reports so we can investigate and improve Growing Grounds:
 https://www.nexusmods.com/palworld/mods/6047?tab=posts

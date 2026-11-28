@@ -25,7 +25,7 @@ columns and three rows, one line per cell. Keep config.lua and world-settings.in
 .bak: a config.lua without the new line uses the default, so add
 maxTorchBonusPercent if you want a different value or 0.
 UPDATE THE SERVER AND EVERY CLIENT TOGETHER. The server now sends the torch cap with
-the Palbox preview, and a 0.2.2-beta client cannot read that preview: on such a
+the Palbox preview, and a 0.2.x client cannot read that preview: on such a
 client the Palbox Boxes row and the outer boundary preview disappear while the
 server's torch cap is above 0. Level, range and chest rows still show. Setting the
 cap to 0 on the server avoids this until everybody has updated. Replace the

@@ -57,7 +57,7 @@ PalSchema. Steam Workshop deployment of this mod remains unverified.
   +10% at base level 1, +350% at level 35 by default, so a torch lasts 4.5 times
   its native time at the last level. The Torch, both Wall Torches, the Candle Stand,
   the Fire Stand and both Fireplaces count; lamps and campfires do not. The new
-  setting `maxTorchBonusPercent` (0..1000, steps of 10) sets the bonus at the last
+  setting `maxTorchBonusPercent` (0..1000; the slider moves in steps of 10) sets the bonus at the last
   level, and 0 turns it off. The server decides it, and the longer time is applied
   again after a restart.
 - **A tidier reward screen.** The Base Level Reward screen lays the rewards out in
@@ -68,7 +68,7 @@ PalSchema. Steam Workshop deployment of this mod remains unverified.
 on a 0.2.3-beta server loses the Palbox Boxes row and the outer boundary preview
 while the torch bonus is above 0 (range and chest rows still show); setting
 `maxTorchBonusPercent=0` on the server avoids that until everyone has updated.
-Settings and the saved format are unchanged.
+Existing settings keep their values; each world gains a maxTorchBonusPercent line at its next save, which older versions ignore.
 
 If upgrading from 0.2.0-beta, first follow the
 [0.2.1-beta notes](publishing/release-0.2.1-beta.txt): preserve your settings,
@@ -102,8 +102,9 @@ their save/reload lifecycle remain unverified.
 For 0.2.3, seen in game on a dedicated server with one client, in English: the
 reward grid at base level 23, and the server log reporting 3 torches written and
 2 lit torches extended at start (3 and 3 after later restarts). A Pal relighting a
-torch at night, the grid with one to three task rows and non-English layouts have
-not been seen in game yet: automated checks only.
+torch at night, the grid with two or three task rows and non-English layouts have
+not been seen in game yet: automated checks only. The longer burn itself was timed
+on a test copy of the server, not watched in game.
 
 For 0.2.2, seen in game on a dedicated server with one client, in English: the
 "+10 slots" label on a Metal Chest and on the Guild Chest, a Cold Food Box grown

@@ -1,18 +1,19 @@
 Growing Grounds 0.2.3-beta — torches burn longer
 
-- A fourth bonus: torches inside your base burn longer as the base levels up. By default +10% at base level 1 and +350% at level 35 (4.5 times the native time). The Torch, both Wall Torches, the Candle Stand, the Fire Stand and both Fireplaces count; lamps and campfires do not. New setting maxTorchBonusPercent (0..1000%, steps of 10; 0 = off). The server decides it and applies it again after a restart.
+- A fourth bonus: torches inside your base burn longer as the base levels up. By default +10% at base level 1 and +350% at level 35 (4.5 times the native time). The Torch, both Wall Torches, the Candle Stand, the Fire Stand and both Fireplaces count; lamps and campfires do not. New setting maxTorchBonusPercent (0..1000%, slider in steps of 10; 0 = off). The server decides it and applies it again after a restart.
 - The Base Level Reward screen lays the rewards out in two columns and three rows, one line each, with full-size numbers and a wider section. The range row shows its percentage without metres in the grid.
-- Settings and the saved format are unchanged.
+- Existing settings keep their values; each world gains a maxTorchBonusPercent line at its next save, which older versions ignore.
 
 Updating
 Close the game/server and keep a world backup. Keep config.lua and world-settings.ini / .bak, then replace the BaseRangeGrowth folder on host/server and clients. Update the server and all clients together: an older 0.2.x client on a 0.2.3-beta server loses the Palbox Boxes row and the outer boundary preview while the torch bonus is above 0; maxTorchBonusPercent=0 on the server avoids that. Coming from 0.2.0-beta or older, follow the 0.2.1-beta update notes first.
 
 Validation
-Seen in game on a dedicated server with one client, in English: the reward grid at base level 23, and the server log reporting 3 torches written and 2 lit torches extended at start. A Pal relighting a torch at night, the grid with one to three task rows and non-English layouts are covered by automated checks only. Physical Windows and Workshop installation remain unverified. No FPS benchmark is claimed.
+Seen in game on a dedicated server with one client, in English: the reward grid at base level 23, and the server log reporting 3 torches written and 2 lit torches extended at start. A Pal relighting a torch at night, the grid with two or three task rows and non-English layouts are covered by automated checks only. The longer burn itself was timed on a test copy of the server, not watched in game. Physical Windows and Workshop installation remain unverified. No FPS benchmark is claimed.
 
 We'd love your comments, experiences and bug reports so we can investigate and improve Growing Grounds:
 https://github.com/leloraxe/Growing-Grounds/issues
 https://www.nexusmods.com/palworld/mods/6047?tab=posts
+https://www.curseforge.com/palworld/lua-code-mods/growing-grounds
 
 Growing Grounds 0.2.2-beta — feeding boxes grow too
 
