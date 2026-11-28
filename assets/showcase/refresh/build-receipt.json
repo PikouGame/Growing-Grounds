@@ -16,18 +16,20 @@
     "assets/showcase/refresh/growing-grounds-range.png": "5a70409cff7f171243fd2e2f5db90cceed89de66ebd04cf12c85b4cc6cc4a418",
     "assets/showcase/refresh/growing-grounds-range.svg": "0906d8d8eef5a2d50347e877ce30801008dc6363ead7459c8598a227429b3119",
     "assets/showcase/refresh/growing-grounds-rewards.png": "9c8f53a9621094b813778cce64cea6826cc8374f215b3c8794221eec987454b0",
-    "assets/showcase/refresh/growing-grounds-settings.png": "7ee1fedf092414b25eab0184c3cd06a68ad13cf93f31e39e3d1788608c1dce1c",
-    "assets/showcase/refresh/growing-grounds-settings.svg": "6ace6552fb86291e79610b8f49703e182c1e419b2379b0d8db82263f4967f55e"
+    "assets/showcase/refresh/growing-grounds-settings.png": "9cad9f36e679e44a3a1df0874424785406eabc59efa735b47d279df280c8eabc",
+    "assets/showcase/refresh/growing-grounds-settings.svg": "0f7088fb9e068fe20bfae5cea337f36ec892b9487ca458e5feae91af93881d3b",
+    "assets/showcase/refresh/growing-grounds-torch.png": "6b2b1118d1d46531f3673e0ec18da5e411725f04941a7ea5abc489d530498006",
+    "assets/showcase/refresh/growing-grounds-torch.svg": "ed310bd24b03376762521e1b25be1ebfa1d2d3edadb1b32ec909b01575b746cb"
   },
-  "policy_commit": "484887b5904fe3ef8f013f5796b3505d683d6180",
+  "policy_commit": "6afa011c9c3d9c64a9f6f5d454c052dd4ae99ce0",
   "source_hashes": {
     "assets/identity/icon.svg": "bfe4cb80e8eeef9560d66f997669721c0769b0186e88e377d79bbb401cda54b7",
     "assets/identity/wordmark.svg": "e65f8b00a1f9a652b4e2120792e01bf69a82841309661a1e75ce492a0684c204",
     "assets/showcase/source/legacy-20261110/banner-1920.svg": "beb7449a6aaa333f8bbe492d624bc9c6de2f9f2726b01c9ce7faa8c7e0b71170",
-    "config.lua": "59a917f7f170b7990f5d7dd9b42f38a27f0d5345ad7b654bc69a4daed6cb32ab",
-    "src/range.lua": "691a9b434f01ae305625f420a9599c0225314dff5d916447cfd1d53be12c80e3"
+    "config.lua": "f95354c198812d279c21b2b5eb12ec4cfb08f208f38ddcdc5d80f0695625689c",
+    "src/range.lua": "8e99f6c0efeb1565dc85e1a1645148d364573f9713da764372cf917af9f2c301"
   },
-  "state": "Listing refresh draft after 0.2.1-beta; settings card awaits PK; not published",
+  "state": "Listing refresh draft for 0.2.3-beta; the torch and settings cards await PK; not published",
   "values": {
     "chestSlotStep": 6.0,
     "growthPercentPerLevel": 4.0,
@@ -247,9 +249,11 @@
     "limit_maxChestBonusSlots": 42.0,
     "limit_maxPalboxBoxes": 96.0,
     "limit_maxRangeBonusPercent": 300.0,
+    "limit_maxTorchBonusPercent": 1000.0,
     "maxChestBonusSlots": 18.0,
     "maxPalboxBoxes": 64.0,
     "maxRangeBonusPercent": 100.0,
+    "maxTorchBonusPercent": 350.0,
     "small": [
       [
         1,
@@ -392,6 +396,148 @@
         16
       ]
     ],
-    "startingPalboxBoxes": 32.0
+    "startingPalboxBoxes": 32.0,
+    "torch": [
+      [
+        1,
+        10
+      ],
+      [
+        2,
+        20
+      ],
+      [
+        3,
+        30
+      ],
+      [
+        4,
+        40
+      ],
+      [
+        5,
+        50
+      ],
+      [
+        6,
+        60
+      ],
+      [
+        7,
+        70
+      ],
+      [
+        8,
+        80
+      ],
+      [
+        9,
+        90
+      ],
+      [
+        10,
+        100
+      ],
+      [
+        11,
+        110
+      ],
+      [
+        12,
+        120
+      ],
+      [
+        13,
+        130
+      ],
+      [
+        14,
+        140
+      ],
+      [
+        15,
+        150
+      ],
+      [
+        16,
+        160
+      ],
+      [
+        17,
+        170
+      ],
+      [
+        18,
+        180
+      ],
+      [
+        19,
+        190
+      ],
+      [
+        20,
+        200
+      ],
+      [
+        21,
+        210
+      ],
+      [
+        22,
+        220
+      ],
+      [
+        23,
+        230
+      ],
+      [
+        24,
+        240
+      ],
+      [
+        25,
+        250
+      ],
+      [
+        26,
+        260
+      ],
+      [
+        27,
+        270
+      ],
+      [
+        28,
+        280
+      ],
+      [
+        29,
+        290
+      ],
+      [
+        30,
+        300
+      ],
+      [
+        31,
+        310
+      ],
+      [
+        32,
+        320
+      ],
+      [
+        33,
+        330
+      ],
+      [
+        34,
+        340
+      ],
+      [
+        35,
+        350
+      ]
+    ]
   }
 }
