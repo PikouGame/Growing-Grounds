@@ -4,15 +4,16 @@ return function(E)
     local C,previous,visible,inHand={},{},{},''
     local function positive(n) return type(n)=='number' and n==n and n>0 and n<math.huge end
     function C.check()
-        local models=E.objects.tracked('PalBaseCampModel')
+        local models,names=E.objects.tracked('PalBaseCampModel')
         if not models then return false end
         local current,changed={},false
         -- The server and a co-op host build their values directly and never read
         -- the preview, so only a client watches its revision. Decide once per tick.
         local watchPreview
-        for _,model in ipairs(models) do
-            if E.valid(model) and model:IsAvailable() and not model.bTemporary then
-                local name=model:GetFullName()
+        -- tracked returned only objects found valid, under the name in names, a moment ago.
+        for i,model in ipairs(models) do
+            if model:IsAvailable() and not model.bTemporary then
+                local name=names[i]
                 local level,radius=model:GetLevel(),model:GetRange()
                 if positive(level) and level%1==0 and positive(radius) then
                     if watchPreview==nil then watchPreview=E.preview~=nil and not E.runtime.isAuthority(model) end

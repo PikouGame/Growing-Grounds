@@ -48,12 +48,14 @@ return function(E)
         end
         for _,object in ipairs(s.pending) do add(s,object) end
         s.pending={}
-        local result={}
+        -- names[i] is the full name current() has just compared for result[i]:
+        -- a frequent observer can use it instead of asking the engine again.
+        local result,names={},{}
         for name,record in pairs(s.records) do
-            if current(record) then result[#result+1]=record.object
+            if current(record) then result[#result+1]=record.object;names[#result]=name
             else s.records[name]=nil end
         end
-        return result
+        return result,names
     end
     function O.first(name) return O.all(name)[1] end
     -- Frequent observers must never activate the global-search fallback. The
