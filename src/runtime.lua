@@ -49,7 +49,8 @@ return function(E)
         return {totalPolicy=true,rangeEnabled=not E.config.resetToVanilla and policy.maxRangeBonusPercent>0 and policy.growthPercentPerLevel>0,
             chestCap=E.config.resetToVanilla and 0 or policy.maxChestBonusSlots,
             palboxStart=not E.config.resetToVanilla and policy.startingPalboxBoxes or nil,
-            palboxMaximum=not E.config.resetToVanilla and policy.maxPalboxBoxes or nil}
+            palboxMaximum=not E.config.resetToVanilla and policy.maxPalboxBoxes or nil,
+            torchCap=E.config.resetToVanilla and 0 or policy.maxTorchBonusPercent}
     end
     function R.updatePlacement(context)
         local settings = utility():GetGameSetting(context)
@@ -152,6 +153,11 @@ return function(E)
             return not previewPending and start and finish and E.range.palboxTotal(at,
                 {startingPalboxBoxes=start,maxPalboxBoxes=finish},maximum) or nil
         end
+        -- The torch cap rides the same scale field as the Palbox totals: gated alike.
+        local torchCap=bonuses and bonuses.torchCap
+        local function torch(at)
+            return not previewPending and torchCap and torchCap>0 and E.range.torchBonus(at,torchCap,maximum) or nil
+        end
         return {
             level=level, maximum=maximum, radius=radius, baseline=baseline,
             currentPercent=radius / baseline * 100,
@@ -163,6 +169,8 @@ return function(E)
             chestNext=chest(math.min(level+1,maximum)),
             palboxCurrent=palbox(level),
             palboxNext=palbox(math.min(level+1,maximum)),
+            torchCurrent=torch(level),
+            torchNext=torch(math.min(level+1,maximum)),
             atMaximum=level >= maximum, authority=authority,
         }
     end

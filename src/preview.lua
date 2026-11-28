@@ -4,7 +4,9 @@
 -- X/Y are hundredths of current/next percent. Z carries a version marker, level,
 -- range-enabled flag and chest cap as exact integers. No extra replicated object.
 -- Legacy scale stores a maximum radius and repeated radius/policy stamp.
--- Total-cap scale stores maximum radius, packed start/end and a repeated revision.
+-- Total-cap scale stores maximum radius, packed start/end/torch cap and a repeated revision.
+-- Scale.Y = start + 97*maximum + 9409*torchCap (third radix digit; an older server
+-- sends Y < 9409, which reads as no torch cap and is never inferred locally).
 -- Split replication never borrows the client's own settings.
 return function(E)
     local P = {}
@@ -17,6 +19,7 @@ return function(E)
     -- start/total; scale.Z repeats the stamp so split property updates are hidden.
     -- A 7-bit revision changes with either policy or preview. All stamps < 2^24.
     local TOTAL_RADIX, REVISIONS = 97, 128
+    local TORCH_RADIX = TOTAL_RADIX * TOTAL_RADIX
     local componentPath='/Script/Engine.SceneComponent'
     local function find(path) return E.objects.find(path) end
     local function finite(n) return type(n)=='number' and n==n and math.abs(n)<math.huge end
@@ -92,8 +95,13 @@ return function(E)
         local scale=record.component.RelativeScale3D
         if value and value.totalRevision~=nil then
             if scale and finite(scale.X) and finite(scale.Y) and scale.Z==location.Z
-                    and scale.Y%1==0 and scale.Y>=0 and scale.Y<TOTAL_RADIX*TOTAL_RADIX then
-                local start,maximum=scale.Y%TOTAL_RADIX,math.floor(scale.Y/TOTAL_RADIX)
+                    and scale.Y%1==0 and scale.Y>=0
+                    and scale.Y<TORCH_RADIX*(E.range.limits.maxTorchBonusPercent+1) then
+                local pair=scale.Y%TORCH_RADIX
+                local start,maximum=pair%TOTAL_RADIX,math.floor(pair/TOTAL_RADIX)
+                -- A cap of 0 and an older server both leave the torch absent.
+                local torch=math.floor(scale.Y/TORCH_RADIX)
+                if torch>=1 then value.torchCap=torch end
                 if start>=1 and maximum>=start and maximum<=E.range.limits.maxPalboxBoxes then
                     value.palboxStart,value.palboxMaximum=start,maximum
                 end
@@ -113,7 +121,7 @@ return function(E)
         if not value then return end
         return table.concat({value.level,value.current,tostring(value.nextPercent),
             tostring(value.rangeEnabled),tostring(value.chestCap),tostring(value.palboxCap),
-            tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum)},':')
+            tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap)},':')
     end
     function P.read(model,baseline,level,radius)
         -- Policy remains server-authored during split replication. The UI must
@@ -123,11 +131,11 @@ return function(E)
             return nil,value,true
         end
         local id=guid(model:GetId())
-        local signature=table.concat({level,value.current,tostring(value.nextPercent),tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum)},':')
+        local signature=table.concat({level,value.current,tostring(value.nextPercent),tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap)},':')
         if reported[id]~=signature then
             reported[id]=signature
-            E.log(string.format('received server preview: level=%d current=%.2f next=%s maximum=%s Palbox=%s..%s',
-                level,value.current,tostring(value.nextPercent),tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum)))
+            E.log(string.format('received server preview: level=%d current=%.2f next=%s maximum=%s Palbox=%s..%s torch=%s',
+                level,value.current,tostring(value.nextPercent),tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap)))
         end
         return value.nextPercent,value
     end
@@ -177,6 +185,12 @@ return function(E)
             assert(finite(start) and finite(maximum) and start%1==0 and maximum%1==0
                 and start>=1 and start<=maximum and maximum<=E.range.limits.maxPalboxBoxes,'Invalid Palbox totals')
             packedTotal=start+TOTAL_RADIX*maximum
+        end
+        if totalPolicy then
+            -- Independent of Palbox: the torch cap is the third radix digit.
+            local torch=bonuses.torchCap or 0
+            assert(finite(torch) and torch%1==0 and torch>=0 and torch<=E.range.limits.maxTorchBonusPercent,'Invalid torch cap')
+            packedTotal=packedTotal+TORCH_RADIX*torch
         end
         if totalPolicy then
             local revision=prior and prior.totalRevision or 0

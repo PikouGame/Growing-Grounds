@@ -809,16 +809,24 @@ do
     assert(snap.palboxCurrent==9 and snap.palboxNext==9)
     local policy=runtime.bonuses(base)
     assert(policy.totalPolicy and policy.palboxStart==1 and policy.palboxMaximum==16)
+    assert(policy.torchCap==350 and snap.torchCurrent==180 and snap.torchNext==190,'torch from the policy cap and the level table')
     base.authority=false
     E.config={startingPalboxBoxes=64,maxPalboxBoxes=96}
     E.preview={read=function() return 156,{palboxStart=1,palboxMaximum=16} end}
     assert(runtime.snapshot(base).palboxCurrent==9,'client uses server totals, not its configuration')
+    assert(runtime.snapshot(base).torchCurrent==nil,'no replicated torch cap: absent, never the local one')
+    E.preview={read=function() return 156,{palboxStart=1,palboxMaximum=16,torchCap=50} end}
+    assert(runtime.snapshot(base).torchCurrent==26 and runtime.snapshot(base).torchNext==27,'client uses the replicated torch cap')
+    E.preview={read=function() return nil,{torchCap=50},true end}
+    assert(runtime.snapshot(base).torchCurrent==nil,'pending level/radius does not show a torch value')
+    E.preview={read=function() return 156,{palboxStart=1,palboxMaximum=16} end}
     E.preview={read=function() return nil,{palboxStart=1,palboxMaximum=16},true end}
     assert(runtime.snapshot(base).palboxCurrent==nil,'pending level/radius does not show stale totals')
     E.preview={read=function() return 156,{palboxCap=32} end}
     assert(runtime.snapshot(base).palboxCurrent==nil,'legacy bonus data must not be labelled as totals')
     base.authority=true;E.config.resetToVanilla=true
     assert(runtime.snapshot(base).palboxCurrent==nil,'reset hides the capacity reward')
+    assert(runtime.bonuses(base).torchCap==0 and runtime.snapshot(base).torchCurrent==nil,'reset gives the native burn time')
     FindAllOf,E.config,E.preview=priorAll,priorConfig,priorPreview
 end
 print('PASS: total reward values, server policy, split-state hiding, legacy and reset semantics')

@@ -98,7 +98,7 @@ server.runtime=runtimeFactory(server)
 server.preview=previewFactory(server)
 E.range=Range
 E.config={growthPercentPerLevel=20,maxRangeBonusPercent=300,maxChestBonusSlots=42,
-    startingPalboxBoxes=96,maxPalboxBoxes=96} -- deliberately incompatible local defaults
+    startingPalboxBoxes=96,maxPalboxBoxes=96,maxTorchBonusPercent=1000} -- deliberately incompatible local defaults
 E.objects=objects(remote,clientBox)
 E.runtime=runtimeFactory(E)
 E.preview=previewFactory(E)
@@ -138,6 +138,14 @@ local function values(key,current,following)
 end
 local initial=publish();complete(initial)
 values('rangeRow',36,40);values('chestRow',5,5);values('palboxRow',5,5)
+-- The torch value comes from the server's replicated cap (350) and the level table, never from the
+-- client's own 1000: +10% per level counted from level 1.
+local function torch(current,following)
+    local snapshot=E.runtime.snapshot(remote)
+    assert(snapshot.torchCurrent==current and snapshot.torchNext==following,
+        'torch '..tostring(snapshot.torchCurrent)..'/'..tostring(snapshot.torchNext)..' expected '..tostring(current)..'/'..tostring(following))
+end
+torch(100,110)
 host.level=11
 local upgraded=publish()
 local orders=0
@@ -150,8 +158,10 @@ local function permutations(prefix,remaining)
             assert(displayed=='36' or displayed=='40','never paint the client growth rate')
             local palbox=row('palboxRow')
             if palbox.visibility==4 then assert(palbox.Text_Num_Pre.value=='5','never invent local Palbox totals') end
+            local partial=E.runtime.snapshot(remote).torchCurrent
+            assert(partial==nil or partial==100 or partial==110,'never paint a guessed torch value, got '..tostring(partial))
         end
-        values('rangeRow',40,44);values('chestRow',5,6);values('palboxRow',5,6)
+        values('rangeRow',40,44);values('chestRow',5,6);values('palboxRow',5,6);torch(110,120)
         orders=orders+1;return
     end
     for i,field in ipairs(remaining) do
@@ -165,15 +175,17 @@ permutations({},fields);assert(orders==24)
 
 -- Persist and reload a server policy without changing the base's level.
 store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
-    startingPalboxBoxes=8,maxPalboxBoxes=64})
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200})
 store=settingsFactory('',Range,{},fs)
 local changed=publish()
 deliver(changed,'location') -- mismatched radius: keep the last coherent menu
+torch(nil,nil) -- a pending preview shows no torch value, stale or guessed
 screen.active=false;UI.refresh();screen.active=true
 for _,key in ipairs({'rangeRow','chestRow','palboxRow'}) do fixture.reconstruct(row(key)) end
 UI.refresh();values('rangeRow',40,44)
 deliver(changed,'scale');deliver(changed,'radius')
 values('rangeRow',70,77);values('chestRow',12,14);values('palboxRow',24,26)
+torch(63,69) -- round(200*11/35), round(200*12/35)
 fixture.setLanguage('fr');UI.refresh()
 values('rangeRow',70,77);values('palboxRow',24,26)
 local created,writes,prepasses=fixture.counters()
@@ -181,8 +193,27 @@ UI.refresh();UI.refresh()
 local createdAfter,writesAfter,prepassesAfter=fixture.counters()
 assert(created==createdAfter and writes==writesAfter and prepasses==prepassesAfter,'idle UI does no rebuilding or repainting')
 
+-- An older server (scale.Y < 9409) carries no torch cap: absent, whatever the client's own settings say.
+do
+    local scale=component.RelativeScale3D
+    assert(scale.Y>=9409,'the new publish carries the torch cap')
+    component.RelativeScale3D={X=scale.X,Y=scale.Y%9409,Z=scale.Z};E.preview.refresh();UI.refresh()
+    torch(nil,nil);values('palboxRow',24,26)
+    component.RelativeScale3D=scale;E.preview.refresh();UI.refresh();torch(63,69)
+end
+-- The setting 0 switches the torch off on the wire too.
+store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=0})
+store=settingsFactory('',Range,{},fs)
+complete(publish());assert(component.RelativeScale3D.Y<9409);torch(nil,nil);values('palboxRow',24,26)
+store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200})
+store=settingsFactory('',Range,{},fs)
+complete(publish());torch(63,69)
+
 server.config.resetToVanilla=true
 complete(publish())
+assert(component.RelativeScale3D.Y<9409,'reset publishes no torch cap');torch(nil,nil)
 for _,key in ipairs({'rangeRow','chestRow','palboxRow'}) do assert(row(key).visibility==1,'reset hides '..key) end
 assert(remote.AreaRange==3500 and server.runtime.apply(remote)==false,'client never gains authority')
 print('PASS: persisted server policy through real runtime/preview/UI, 24 delivery orders, reopen, localization, idle and reset')

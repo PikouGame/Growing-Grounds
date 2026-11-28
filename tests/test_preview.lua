@@ -309,3 +309,108 @@ value=readTotals(tc.RelativeLocation,tc.RelativeScale3D)
 assert(value.palboxStart==nil and value.palboxMaximum==nil,'reset removes total rewards')
 assert(#totalHost.components==1,'new protocol reuses one non-ticking component')
 print('PASS: total Palbox protocol, split updates both orders, bounds, reset, revision rollover and no idle writes')
+
+-- Torch cap: the third radix digit of Scale.Y, Y = start + 97*maximum + 9409*cap. It is independent
+-- of the Palbox pair, an older server (Y < 9409) leaves it absent and nothing is read from local policy.
+local torchCap
+local function publishTorch(s,f,cap)
+    start,finish,torchCap=s,f,cap
+    E.runtime.bonuses=function() return {totalPolicy=true,rangeEnabled=true,chestCap=18,palboxStart=start,palboxMaximum=finish,torchCap=torchCap} end
+    server=true;boxes={totalHost};totals.refresh();totals.publish(totalHost,base,145,200);totals.finish()
+end
+local function scaleY() return tc.RelativeScale3D.Y end
+for _,pair in ipairs({{1,1},{1,96},{32,64},{96,96}}) do
+    for _,cap in ipairs({0,1,10,350,999,1000}) do
+        publishTorch(pair[1],pair[2],cap)
+        assert(scaleY()==pair[1]+97*pair[2]+9409*cap,'exact third radix digit')
+        assert(scaleY()<2^24 and scaleY()%1==0 and math.abs(tc.RelativeLocation.Z)<2^24)
+        value=readTotals(tc.RelativeLocation,tc.RelativeScale3D)
+        assert(value.torchCap==(cap>0 and cap or nil),'torch cap round-trips, 0 reads as absent')
+        assert(value.palboxStart==pair[1] and value.palboxMaximum==pair[2] and value.maximumPercent==200,'Palbox and range survive the torch digit')
+        assert(value.level==9 and value.chestCap==18 and value.rangeEnabled)
+    end
+end
+-- The torch does not depend on the Palbox totals (reset removes the pair, not the cap).
+publishTorch(nil,nil,350)
+assert(scaleY()==9409*350)
+value=readTotals(tc.RelativeLocation,tc.RelativeScale3D)
+assert(value.torchCap==350 and value.palboxStart==nil and value.palboxMaximum==nil and value.maximumPercent==200)
+publishTorch(nil,nil,0)
+assert(scaleY()==0)
+value=readTotals(tc.RelativeLocation,tc.RelativeScale3D)
+assert(value.torchCap==nil,'reset publishes no torch')
+publishTorch(nil,nil,nil)
+assert(scaleY()==0,'a policy without a torch field publishes none')
+for _,bad in ipairs({-1,1.5,0/0,math.huge,-1/0,1001,2000,2^23}) do
+    assert(not pcall(function() publishTorch(32,64,bad) end),'refuse to publish torch cap '..tostring(bad))
+end
+publishTorch(32,64,350)
+-- Malformed replicated values: out of range or non-integer Y is refused whole; a bad Palbox pair
+-- does not hide a valid torch cap.
+for _,bad in ipairs({-1,1.5,0/0,math.huge,9409*1001,9409*1001+33+97*64,2^24}) do
+    value=readTotals(tc.RelativeLocation,{X=20000,Y=bad,Z=tc.RelativeLocation.Z})
+    assert(value.torchCap==nil and value.palboxStart==nil,'malformed Y accepted: '..tostring(bad))
+end
+value=readTotals(tc.RelativeLocation,{X=20000,Y=9409*1000+97*96+96,Z=tc.RelativeLocation.Z})
+assert(value.torchCap==1000 and value.palboxStart==96 and value.palboxMaximum==96,'the largest Y decodes')
+value=readTotals(tc.RelativeLocation,{X=20000,Y=9409*5+2+97*1,Z=tc.RelativeLocation.Z})
+assert(value.torchCap==5 and value.palboxStart==nil and value.palboxMaximum==nil,'bad Palbox pair, valid torch')
+-- An older server sends Y < 9409: the torch stays absent, never inferred from this client's own cap.
+E.config={maxTorchBonusPercent=1000}
+value=readTotals(tc.RelativeLocation,{X=20000,Y=32+97*64,Z=tc.RelativeLocation.Z})
+assert(value.torchCap==nil and value.palboxStart==32 and value.palboxMaximum==64 and value.maximumPercent==200)
+E.config=nil
+-- Split replication in both orders hides the torch, like the Palbox pair.
+publishTorch(8,64,100)
+local oldLocation,oldScale=tc.RelativeLocation,tc.RelativeScale3D
+publishTorch(8,64,200)
+assert(oldLocation.Z~=tc.RelativeLocation.Z,'a torch-only change changes the coherent stamp')
+assert(readTotals(oldLocation,tc.RelativeScale3D).torchCap==nil,'scale arriving first hides the torch')
+assert(readTotals(tc.RelativeLocation,oldScale).torchCap==nil,'location arriving first hides the torch')
+assert(readTotals(tc.RelativeLocation,tc.RelativeScale3D).torchCap==200)
+-- The 250 ms watcher sees a torch-only change; an unchanged publish writes nothing.
+do
+    cc.RelativeLocation,cc.RelativeScale3D=tc.RelativeLocation,tc.RelativeScale3D
+    server=false;boxes={remote};client.refresh()
+    local before=client.revision(base)
+    publishTorch(8,64,210)
+    cc.RelativeLocation,cc.RelativeScale3D=tc.RelativeLocation,tc.RelativeScale3D
+    server=false;boxes={remote};client.refresh()
+    assert(client.revision(base)~=before,'a torch-only change wakes the UI watcher')
+    local writes=updates
+    publishTorch(8,64,210);publishTorch(8,64,210)
+    assert(updates==writes,'no idle writes with a torch cap')
+end
+-- Revision rollover with torch caps stays exact and below 2^24.
+for i=1,260 do
+    publishTorch(i%2+1,64,(i*10)%1001)
+    assert(math.abs(tc.RelativeLocation.Z)<2^24 and tc.RelativeLocation.Z%1==0 and scaleY()<2^24 and scaleY()%1==0)
+    local before=updates
+    publishTorch(i%2+1,64,(i*10)%1001);assert(updates==before)
+end
+assert(#totalHost.components==1)
+print('PASS: torch cap as third Scale.Y digit, independent of Palbox, old-server absence, malformed values, split orders, revision and no idle writes')
+
+-- What a 0.2.2 client keeps against a new publish with a torch cap (decoder copied from 4c346cd):
+-- level, current/next range and chest cap, as Z carries them; it loses the Palbox pair and the maximum
+-- range preview (outer boundary) because Scale.Y >= 9409 fails its old bound. Without a torch cap the
+-- bytes are the old ones. Install both sides to get the Palbox row back.
+do
+    local oldReader=dofile(root..'tests/fixtures/preview_0_2_2.lua')(E)
+    local function oldRead(cap)
+        publishTorch(32,64,cap)
+        cc.RelativeLocation,cc.RelativeScale3D=tc.RelativeLocation,tc.RelativeScale3D
+        server=false;boxes={remote};oldReader.refresh()
+        local nextPercent,policy,pending=oldReader.read(base,3500,9,4900)
+        return nextPercent,policy,pending
+    end
+    local nextPercent,policy,pending=oldRead(0)
+    assert(nextPercent==145 and not pending and policy.palboxStart==32 and policy.palboxMaximum==64 and policy.maximumPercent==200,
+        'no torch cap: the 0.2.2 decoder reads everything')
+    nextPercent,policy,pending=oldRead(350)
+    assert(nextPercent==145 and not pending,'0.2.2 still decodes the next range with a torch cap')
+    assert(policy.level==9 and policy.current==140 and policy.rangeEnabled and policy.chestCap==18,'0.2.2 keeps level, range and chest')
+    assert(policy.palboxStart==nil and policy.palboxMaximum==nil and policy.maximumPercent==nil,
+        '0.2.2 loses the Palbox row and the outer boundary preview while a torch cap is set')
+end
+print('PASS: a 0.2.2 decoder still reads level, range and chest from a torch-cap publish and loses only Palbox and the outer boundary')
