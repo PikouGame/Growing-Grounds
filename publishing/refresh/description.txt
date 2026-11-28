@@ -18,7 +18,7 @@ Start with 32 boxes and grow to 64 total—or choose your own start and maximum,
 
 Torches inside your base burn longer as it levels up: by default +10% at level 1 and +350% at level 35, so a torch lasts 4.5 times its native time. The Torch, Wall Torches, Candle Stand, Fire Stand and Fireplaces count; lamps and campfires do not. Set the bonus at the last level anywhere from 0 to +1000%; 0 turns it off. The server decides it, so update the server and every client together.
 
-[Image: growing-grounds-settings.png — The six settings with defaults and limits: range gain 4% (0–20%), maximum range bonus +100% (0–300%), bonus chest slots 18 (0–42 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1–96 each), torch burn time bonus +350% (0–1000% in steps of 10).]
+[Image: growing-grounds-settings.png — The six settings with defaults and limits: range gain 4% (0–20%), maximum range bonus +100% (0–300%), bonus chest slots 18 (0–42 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1–96 each), torch burn time bonus +350% (0–1000%, steps of 10).]
 
 Six controls sit beside the game’s base and building settings: range gain, range cap, chest slots, starting and maximum Palbox boxes, and the torch burn time bonus. Dedicated servers use config.lua.
 

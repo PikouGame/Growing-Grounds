@@ -30,7 +30,7 @@
     {
       "title": "Your world. Your pace.",
       "image": "growing-grounds-settings.png",
-      "alt": "The six settings with defaults and limits: range gain 4% (0–20%), maximum range bonus +100% (0–300%), bonus chest slots 18 (0–42 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1–96 each), torch burn time bonus +350% (0–1000% in steps of 10).",
+      "alt": "The six settings with defaults and limits: range gain 4% (0–20%), maximum range bonus +100% (0–300%), bonus chest slots 18 (0–42 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1–96 each), torch burn time bonus +350% (0–1000%, steps of 10).",
       "text": "Six controls sit beside the game’s base and building settings: range gain, range cap, chest slots, starting and maximum Palbox boxes, and the torch burn time bonus. Dedicated servers use config.lua."
     }
   ],

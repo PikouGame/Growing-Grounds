@@ -29,7 +29,7 @@
     {
       "file": "growing-grounds-settings.png",
       "title": "Your world. Your pace.",
-      "caption": "The six settings with defaults and limits: range gain 4% (0\u201320%), maximum range bonus +100% (0\u2013300%), bonus chest slots 18 (0\u201342 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1\u201396 each), torch burn time bonus +350% (0\u20131000% in steps of 10)."
+      "caption": "The six settings with defaults and limits: range gain 4% (0\u201320%), maximum range bonus +100% (0\u2013300%), bonus chest slots 18 (0\u201342 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1\u201396 each), torch burn time bonus +350% (0\u20131000%, steps of 10)."
     }
   ]
 }
