@@ -242,7 +242,7 @@ return function(E, Runtime)
             end
         end
         local function sized(size) return size and size.Y>0 and size.Y<math.huge end
-        local frame = inner.Slot:GetSize().X
+        local frame = section.Slot:GetSize().X
         local line, icon, cells = 0, 0, {}
         for _, row in ipairs(shown) do
             local part = parts(row)
@@ -274,9 +274,12 @@ return function(E, Runtime)
         -- The bottom-anchored separator and button stay put as the section grows upward.
         local y = grid.position.Y - extra
         if section.Slot:GetPosition().Y ~= y then section.Slot:SetPosition({X=grid.position.X,Y=y}) end
-        if section.Slot:GetSize().Y ~= grid.size.Y + extra then section.Slot:SetSize({X=grid.size.X,Y=grid.size.Y + extra}) end
-        if grid.inner and inner.Slot:GetSize().Y ~= grid.inner.Y + extra then
-            inner.Slot:SetSize({X=frame,Y=grid.inner.Y + extra})
+        if section.Slot:GetSize().Y ~= grid.size.Y + extra then section.Slot:SetSize({X=frame,Y=grid.size.Y + extra}) end
+        -- The grid takes the section's full width, the separator's, centred by its own slot anchor.
+        if grid.inner then
+            local want = {X=frame, Y=grid.inner.Y + extra}
+            local have = inner.Slot:GetSize()
+            if have.X ~= want.X or have.Y ~= want.Y then inner.Slot:SetSize(want) end
         end
         grid.frame = frame
         return true
@@ -453,10 +456,11 @@ return function(E, Runtime)
         -- The task list can change under the open screen (a level-up): fit again when its bottom moves.
         local tasksBottom=taskBound(screen)
         if grid.taskBound~=tasksBottom then needsLayout=true end
-        -- The grid keeps its width in the game's frame: fit again when that changes.
-        local inner=grid.vertical:GetParent()
-        local frame=E.valid(inner) and E.valid(inner.Slot) and inner.Slot:IsA('/Script/UMG.CanvasPanelSlot')
-            and inner.Slot:GetSize().X or nil
+        -- The grid follows the section's width: fit again when the game's frame changes.
+        local section=grid.vertical:GetParent()
+        section=E.valid(section) and section:GetParent()
+        local frame=section and E.valid(section) and E.valid(section.Slot) and section.Slot:IsA('/Script/UMG.CanvasPanelSlot')
+            and section.Slot:GetSize().X or nil
         if frame and grid.frame~=frame then needsLayout=true end
         local texts=E.texts()
         state.canLevelup=screen.CanLevelup

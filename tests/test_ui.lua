@@ -315,13 +315,14 @@ local function arrowLeft(reward)
         x=x+child:GetDesiredSize().X+child.Slot.Padding.Right
     end
 end
--- The width the grid is given, as the game's canvas slot reports it.
+-- The width the section is given, as the game's canvas slot reports it; the grid follows it.
 local function setFrame(width)
-    if rowStack.Slot.size.X~=width then rowStack.Slot.size.X=width;UI.refresh() end
+    if rewardSection.Slot.size.X~=width then rewardSection.Slot.size.X=width;UI.refresh() end
 end
 local worst={title=1,values=1,byWidth={}}
 local function assertRewardLayout(rows,width,dpi)
     setFrame(width)
+    assert(rowStack.Slot.size.X==width,'the grid takes the full width of the section, centred by its own anchor')
     local shown={}
     for _,reward in ipairs(gridRows()) do if reward.visibility~=1 then shown[#shown+1]=reward end end
     local expected={}
@@ -688,7 +689,7 @@ end
 local function assertSection(count)
     local y=rewardSection.Slot.position.Y
     assert(y+rewardSection.Slot.size.Y==300,'bottom stays at +300 with the separator and button')
-    assert(rowStack.Slot.size.Y==138+(148-y),'the inner box grows with the section')
+    assert(rowStack.Slot.size.Y==138+(148-y) and rowStack.Slot.size.X==rewardSection.Slot.size.X,'the inner box grows with the section')
     assert(y==148-expectedExtra(count),'rise matches the budget for '..count..' rows and '..taskCount..' tasks')
     assert(y-4-titleHeight>=tasksBottom(taskCount),'title clears '..taskCount..' tasks, top '..(y-4-titleHeight))
     if taskCount==4 then assert(y-4-titleHeight>=92+4,'the title keeps a margin below the 4th task slot') end
@@ -780,9 +781,9 @@ local real=anyLine.GetDesiredSize
 anyLine.GetDesiredSize=function() return {X=0,Y=0} end
 local capBefore=lineOf(nativePal).children[3].MaxDesiredWidth
 local frameBefore=rowStack.Slot.size.X
-rowStack.Slot.size.X=frameBefore-40
+rewardSection.Slot.size.X=frameBefore-40
 setRows(true,true,true,true)
-assert(rewardSection.Slot.position.Y==148 and lineOf(nativePal).children[3].MaxDesiredWidth==capBefore and rowStack.Slot.size.X==frameBefore-40,
+assert(rewardSection.Slot.position.Y==148 and lineOf(nativePal).children[3].MaxDesiredWidth==capBefore and rowStack.Slot.size.X==frameBefore,
     'an unmeasurable line leaves the section, grid width and values cap untouched')
 anyLine.GetDesiredSize=real
 snapshot.chestCurrent=10;snapshot.chestNext=11;UI.refresh()
