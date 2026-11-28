@@ -148,6 +148,8 @@ local function onAdd(box,w)
 end
 local nativePal,nativeBase=row('vanilla-pal'),row('vanilla-base')
 nativePal.attached,nativeBase.attached=true,true
+nativePal.Text_Num_Pre:SetText('22');nativePal.Text_Num_Aft:SetText('23')
+nativeBase.Text_Num_Pre:SetText('2');nativeBase.Text_Num_Aft:SetText('2')
 parent:AddChild(nativePal);parent:AddChild(nativeBase)
 local model=obj({IsAvailable=function() return true end})
 -- The four task rows of the level-up screen (VerticalBox_1): all visible unless a test says otherwise.
@@ -173,7 +175,7 @@ StaticConstructObject=function(class,outer,name)
     assert(outer:IsValid())
     local path=class.path
     if path=='/Script/UMG.ScaleBox' then
-        assert(name=='GG_TitleFit' or name=='GG_ValuesFit')
+        assert(name=='GG_TitleFit','values never scale: no fit box around them')
         if name=='GG_TitleFit' then titleBoxes=titleBoxes+1 end
         local box=panel(nil,path,name)
         box.SetStretch=function(self,v) self.stretch=v end
@@ -267,8 +269,8 @@ for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
     assert(not u.Slot.padding, 'no added gap between digits and percent')
     local width=w[field]:GetParent():GetParent().WidthOverride
     assert(width>=w[field]:GetParent():GetDesiredSize().X, 'the value must fit its measured width')
-    assert(nativePal[field]:GetParent().WidthOverride==width,'the rows of a grid column share the widths of its widest row')
-    assert(nativeBase[field]:GetParent().WidthOverride==72,'the other grid column keeps its own, native widths')
+    assert(nativePal[field]:GetParent().WidthOverride==width,'the rows of the grid share one value width')
+    assert(nativeBase[field]:GetParent().WidthOverride==width,'every value box of the grid has the same width')
 end
 assertCentred(w)
 -- Every row is a cell of a two-column grid, one line: icon, then the title (Fill, shrinks), then the values
@@ -290,17 +292,29 @@ end
 local function setFrame(width)
     if rewardSection.Slot.size.X~=width then rewardSection.Slot.size.X=width;UI.refresh() end
 end
-local worst={title=1,values=1,byWidth={}}
+-- The one width of every value box: the widest natural current/next text shown, plus 4 on each side.
+local function expectedValueWidth()
+    local widest=0
+    for _,reward in ipairs(gridRows()) do
+        if reward.visibility~=1 then
+            for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
+                local text=reward[field]
+                if field=='Text_Num_Pre' or (not snapshot.atMaximum and text.value~='') then
+                    local holder=text:GetParent()
+                    widest=math.max(widest,holder.class=='/Script/UMG.SizeBox' and text:GetDesiredSize().X or holder:GetDesiredSize().X)
+                end
+            end
+        end
+    end
+    return math.ceil(widest+8)
+end
+local worst={title=1,byWidth={}}
 local function assertRewardLayout(rows,width,dpi)
     setFrame(width)
     assert(rowStack.Slot.size.X==width,'the grid takes the full width of the section, centred by its own anchor')
-    local shown={}
-    for _,reward in ipairs(gridRows()) do if reward.visibility~=1 then shown[#shown+1]=reward end end
-    local expected={}
+    local sharedWidth,arrowAt=expectedValueWidth(),nil
     for _,reward in ipairs(rows) do
         local line=lineOf(reward)
-        local place;for index,other in ipairs(shown) do if other==reward then place=index end end
-        local column=(place-1)%2+1
         local icon,titleFit,box=line.children[1],line.children[2],line.children[3]
         assert(line.class=='/Script/UMG.HorizontalBox' and #line.children==3 and line.parent==reward.canvas
             and titleFit==reward.Text_Efefct:GetParent() and box.class=='/Script/UMG.SizeBox'
@@ -312,34 +326,33 @@ local function assertRewardLayout(rows,width,dpi)
         assert(reward.Text_Efefct.Slot.horizontal==1 and reward.Text_Efefct.Slot.vertical==2,'titles stay left aligned and vertically centred')
         assert(titleFit.Slot.Size.SizeRule==1,'the title owns the free space of the line')
         assert(box.Slot.Size.SizeRule==0 and box.Slot.HorizontalAlignment==3 and box.Slot.VerticalAlignment==2,'the values are Auto width, flush right')
-        -- Values: current, arrow, next at their native padding, scaled only past the cap.
+        -- Values: current, arrow, next at their native padding. Numbers never scale: no fit box, native size,
+        -- one box width for the whole grid.
         local values=reward.Image_Arrow:GetParent()
-        local fit=values:GetParent()
-        assert(fit.class=='/Script/UMG.ScaleBox' and fit.stretch==2 and fit.direction==1 and fit:GetParent()==box,'values scale down only')
+        assert(values:GetParent()==box,'nothing scales the values')
         assert(#values.children==3 and values.children[2]==reward.Image_Arrow and values.children[1].Slot.Padding.Top==1
             and values.children[3].Slot.Padding.Top==1,'native number slot padding survives the move')
+        for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do assert(reward[field].Font.Size==20,'numbers keep their native size') end
+        assert(values.children[1].WidthOverride==sharedWidth and values.children[3].WidthOverride==sharedWidth,
+            'every value box of the grid has the one shared width')
         local iconWidth=icon:GetDesiredSize().X+icon.Slot.Padding.Right
         local natural,given=values:GetDesiredSize().X,box:GetDesiredSize().X
+        assert(given==natural and natural==2*sharedWidth+24,'the values take their natural width')
         local room,titleWide=usable-iconWidth,reward.Text_Efefct:GetDesiredSize().X
-        local share=natural+titleWide<=room and natural or math.max(1,math.floor(room*natural/(natural+titleWide)))
-        assert(given==math.min(natural,share),'title and values keep their natural widths, or share the room in proportion')
         local area=room-given
         local titleScale=math.min(1,area/titleWide)
-        assert(titleScale>=math.min(1,room/(natural+titleWide))-0.02 and math.min(1,given/natural)>=math.min(1,room/(natural+titleWide))-0.02,
-            'title and values scale by the same ratio')
         assert(reward.Text_Efefct:GetDesiredSize().X*titleScale<=area+0.001,'the title never overflows its room')
         assert(reward.Text_Efefct.Font.Size==20,'fitting leaves the native font unchanged')
-        local valuesScale=math.min(1,given/natural)
-        worst.title=math.min(worst.title,titleScale);worst.values=math.min(worst.values,valuesScale)
-        local w=worst.byWidth[width] or {title=1,values=1};worst.byWidth[width]=w
-        w.title=math.min(w.title,titleScale);w.values=math.min(w.values,valuesScale)
+        worst.title=math.min(worst.title,titleScale)
+        local w=worst.byWidth[width] or {title=1};worst.byWidth[width]=w
+        w.title=math.min(w.title,titleScale)
         -- Native height: the cell is as tall as the game's own row.
         assert(line:GetDesiredSize().Y==math.max(rowHeight,nativePal.Image_Arrow.height or 0)
             and reward:GetDesiredSize().Y==line:GetDesiredSize().Y,'cells keep the native row height')
-        -- Shared value-column widths line the arrows up down each grid column.
+        -- One shared width lines the arrows up down both grid columns.
         local arrow=arrowLeft(reward)*dpi
-        if expected[column] then assert(math.abs(arrow-expected[column])<0.001,'arrows share one column offset per grid column') end
-        expected[column]=expected[column] or arrow
+        if arrowAt then assert(math.abs(arrow-arrowAt)<0.001,'arrows share one offset in both columns') end
+        arrowAt=arrowAt or arrow
     end
 end
 -- Section arithmetic of the model: the game's room for three rows is 108 (3 x (32 + 4)). A row of the native
@@ -419,7 +432,7 @@ assertCentred(w)
 -- Native columns stay as wide as ever when the values are short.
 snapshot.currentPercent=100;snapshot.nextPercent=100
 UI.refresh()
-assert(nativePal.SizeBox_Aft.WidthOverride==72,'short values keep the native columns')
+assert(nativePal.SizeBox_Aft.WidthOverride==expectedValueWidth() and expectedValueWidth()<72,'short values shrink the shared width')
 assertCentred(w)
 snapshot.currentPercent=100;snapshot.nextPercent=105
 UI.refresh()
@@ -496,7 +509,7 @@ snapshot.rangeEnabled=false;snapshot.chestCurrent=nil;snapshot.chestNext=nil
 UI.refresh()
 assert(current().visibility==1 and chest.visibility==1,'disabled bonuses collapse their reward rows')
 assert(rewardSection.Slot.position.Y==148,'disabled bonuses restore the original section position')
-assert(nativeBase.SizeBox_Aft.WidthOverride==72,'disabled annotations restore native columns')
+assert(nativeBase.SizeBox_Aft.WidthOverride==expectedValueWidth(),'natives alone are as wide as their own values')
 reconstruct(chest)
 snapshot.rangeEnabled=true;snapshot.chestCurrent=9;snapshot.chestNext=10;snapshot.atMaximum=false
 UI.refresh()
@@ -732,12 +745,11 @@ setRows(false,false,false,false)
 local anyLine=lineOf(nativePal)
 local real=anyLine.GetDesiredSize
 anyLine.GetDesiredSize=function() return {X=0,Y=0} end
-local capBefore=lineOf(nativePal).children[3].MaxDesiredWidth
 local frameBefore=rowStack.Slot.size.X
 rewardSection.Slot.size.X=frameBefore-40
 setRows(true,true,true,true)
-assert(rewardSection.Slot.position.Y==148 and lineOf(nativePal).children[3].MaxDesiredWidth==capBefore and rowStack.Slot.size.X==frameBefore,
-    'an unmeasurable line leaves the section, grid width and values cap untouched')
+assert(rewardSection.Slot.position.Y==148 and rowStack.Slot.size.X==frameBefore,
+    'an unmeasurable line leaves the section and grid width untouched')
 anyLine.GetDesiredSize=real
 snapshot.chestCurrent=10;snapshot.chestNext=11;UI.refresh()
 assert(rowStack.Slot.size.X==frameBefore-40,'the width change is fitted once the line can be measured')
@@ -830,10 +842,10 @@ end
 -- Idle with a stable task list changes and measures nothing.
 setTasks(3);UI.refresh()
 local idleShape,idleWrites,idlePrepasses=shape(),writes,prepasses
-local idleY,idleW=rewardSection.Slot.position.Y,lineOf(nativePal).children[3].MaxDesiredWidth
+local idleY,idleW=rewardSection.Slot.position.Y,nativePal.SizeBox_Aft.WidthOverride
 for i=1,25 do UI.refresh() end
 assert(shape()==idleShape and writes==idleWrites and prepasses==idlePrepasses
-    and rewardSection.Slot.position.Y==idleY and lineOf(nativePal).children[3].MaxDesiredWidth==idleW,'idle refresh with tasks is a no-op')
+    and rewardSection.Slot.position.Y==idleY and nativePal.SizeBox_Aft.WidthOverride==idleW,'idle refresh with tasks is a no-op')
 print('PASS: native-height cells never raise the section (0..4 tasks); the clearance guard holds for tall rows (hidden, collapsed, tall, unreadable), refit when the task count changes, idle no-op')
 
 -- A grid left in the tree by an earlier run is adopted; the section returns to its native frame.
@@ -855,11 +867,10 @@ for i=1,25 do UI.refresh() end
 assert(writes==adoptedWrites and prepasses==adoptedPrepasses,'idle after adoption is a no-op')
 tallRows(32)
 print('PASS: an adopted grid keeps the native baseline and returns to native, then fits again')
--- With the test doubles' generous glyph widths (10 per character at size 20, the worst of en/fr/ja/de), the
--- titles and the range column's wide values share the room and scale together; narrower frames shrink more.
-local floors={[656]=0.45,[632]=0.43,[588]=0.4,[520]=0.33}
+-- With the test doubles' generous glyph widths (10 per character at size 20, the worst of en/fr/ja/de) the
+-- titles scale to what the compact values leave; narrower frames shrink them more.
+io.write('title scale floor by width:');for _,width in ipairs({520,588,632,656}) do io.write(' ',width,'=',string.format('%.3f',worst.byWidth[width].title)) end;print()
+local floors={[656]=0.3,[632]=0.28,[588]=0.24,[520]=0.18}
 for width,floor in pairs(floors) do
-    local w=worst.byWidth[width]
-    assert(w.title>=floor and w.values>=floor and math.abs(w.title-w.values)<0.05,
-        'title and values both stay readable and shrink together at '..width)
+    assert(worst.byWidth[width].title>=floor,'titles stay readable at '..width)
 end
