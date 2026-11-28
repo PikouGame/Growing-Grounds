@@ -20,6 +20,7 @@ return {
     startingPalboxBoxes = 32,
     maxPalboxBoxes = 64,
     -- Torch burn-time bonus at the last base level (0..1000%; default 350; 0 = off).
+    -- Any whole percent here; the World Settings slider moves in steps of 10.
     -- Torches inside a base burn longer, spread evenly over the levels from level 1:
     -- with 350, +10% at level 1 and +350% at level 35 (burn time x4.5).
     maxTorchBonusPercent = 350,
