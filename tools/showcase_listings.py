@@ -69,7 +69,8 @@ def build(asset_base=None, sync_readme=False):
     heading("Share your experience")
     before, after = data["feedback"].split("report a bug", 1)
     url=data["issues"]
-    md.append(before+f"[report a bug]({url})"+after)
+    # The Markdown description is CurseForge's: its readers comment on that page.
+    md.append(before+f'[report a bug]({data.get("issues_curseforge",url)})'+after)
     web.append("<p>"+html.escape(before)+f'<a href="{url}">report a bug</a>'+html.escape(after)+"</p>")
     bb.append(before+f"[url={url}]report a bug[/url]"+after)
     plain.append(data["feedback"]+"\n"+url)

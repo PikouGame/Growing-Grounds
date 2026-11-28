@@ -144,7 +144,8 @@ full removal/reset and other range mods still need broader live testing.
 See README.md for credits, licensing and compatibility details.
 
 We'd love your comments, experiences and bug reports so we can investigate and
-improve the mod: https://github.com/leloraxe/Growing-Grounds/issues
+improve the mod: https://www.nexusmods.com/palworld/mods/6047?tab=posts
+or https://www.curseforge.com/palworld/lua-code-mods/growing-grounds
 Please remove personal information before sharing logs.
 
 Replacing a build with GG automatic backups

@@ -11,5 +11,5 @@ Validation
 The title-bar label was seen in game on a client of a dedicated server, in English, on a 25-slot chest showing "+9 slots". The long-name check, the Guild Chest and translated chest names are covered by automated checks only. Physical Windows and Workshop installation remain unverified. No FPS benchmark is claimed.
 
 We'd love your comments, experiences and bug reports so we can investigate and improve Growing Grounds:
-https://github.com/leloraxe/Growing-Grounds/issues
 https://www.nexusmods.com/palworld/mods/6047?tab=posts
+https://www.curseforge.com/palworld/lua-code-mods/growing-grounds

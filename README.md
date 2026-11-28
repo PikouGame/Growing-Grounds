@@ -128,7 +128,9 @@ is ignored. Animations start automatically after a qualifying base upgrade.
 ## Share your experience
 
 We'd love to see how Growing Grounds fits into your world! Leave a comment,
-share a clip, or [report a bug](https://github.com/leloraxe/Growing-Grounds/issues)
+share a clip, or report a bug on
+[Nexus Mods](https://www.nexusmods.com/palworld/mods/6047?tab=posts) or
+[CurseForge](https://www.curseforge.com/palworld/lua-code-mods/growing-grounds)
 so we can investigate and improve it. Game/UE4SS versions, your host/client setup
 and steps to reproduce a problem are especially helpful. Please remove personal
 information from logs before sharing them.
