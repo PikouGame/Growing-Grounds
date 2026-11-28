@@ -25,6 +25,8 @@ return function(E, Runtime)
     -- Grid geometry, in the reward canvas' units (the same frame as the 4-task list above it).
     local rowGap, cellGap = 4, 2 -- below each grid row (native pitch 32 + 4), and around each cell
     local rowInset = 24 -- the native line sits 12 in from each side of its cell
+    local titleGap = 12 -- fixed clearance between a title and its values
+    local titleScaleMin = 0.25 -- the one title scale never goes below this, whatever the language
     local taskBottom, taskClearance, titleLift, titleFallback = 92, 4, 4, 21 -- 4th task slot, margin, title offset, title height
     -- The level-up screen's task rows: VerticalBox_1 stacks up to four from -212, each 72 high plus 4 padding.
     local taskNames = {'WBP_IngameMenu_MissionList', 'WBP_IngameMenu_MissionList_1', 'WBP_IngameMenu_MissionList_2', 'WBP_IngameMenu_MissionList_3'}
@@ -33,6 +35,7 @@ return function(E, Runtime)
     local nativeTop, nativeHeight, nativeInner = 148, 152, 138
     local nativeArea = 108 -- the game's room for rewards: three rows of 32 + 4
     local sizeBoxClass, canvasClass = '/Script/UMG.SizeBox', '/Script/UMG.CanvasPanel'
+    local userScale = 6 -- EStretch::UserSpecified
     -- The nearest widget of a class at or above a widget.
     local function climb(widget, class)
         local node = widget
@@ -58,7 +61,7 @@ return function(E, Runtime)
         return {line=box:GetParent(), values=values, box=box}
     end
     -- Native row: CanvasPanel > HorizontalBox [icon, title, Fill spacer, current, arrow, next].
-    -- Restyled in place, once, to the same line [icon, title (Fill), values (Auto, at the right edge)]:
+    -- Restyled in place, once, to the same line [icon, title (Fill), gap, values (Auto, at the right edge)]:
     -- the row widget, its Base plate, SetEffectInfo and the game's own references stay valid.
     local function restyle(row)
         local arrow, title = row.Image_Arrow, row.Text_Efefct
@@ -85,9 +88,9 @@ return function(E, Runtime)
         end
         for _, item in ipairs(moved) do item.child:RemoveFromParent() end
         title:RemoveFromParent()
-        -- The title fits what the values leave of the line: shrink only, left aligned.
-        titleFit:SetStretch(2) -- EStretch::ScaleToFit, preserving the aspect ratio.
-        titleFit:SetStretchDirection(1) -- EStretchDirection::DownOnly.
+        -- Every title takes the one scale of the grid (fitHeight): left aligned, 1 until measured.
+        titleFit:SetStretch(userScale)
+        titleFit:SetUserSpecifiedScale(1)
         local titleSlot = titleFit:AddChild(title)
         titleSlot:SetHorizontalAlignment(1) -- HAlign_Left
         titleSlot:SetVerticalAlignment(Center)
@@ -188,7 +191,7 @@ return function(E, Runtime)
     end
     -- Sizes the values and the section for the rows in `shown` (two per grid row).
     -- Returns false until every needed size is measurable; nothing is written before.
-    local function fitHeight(screen, grid, shown, tasksBottom)
+    local function fitHeight(screen, grid, shown, tasksBottom, valueWidth)
         local inner = grid.vertical:GetParent()
         if not E.valid(inner) then return true end
         local section = inner:GetParent()
@@ -209,7 +212,7 @@ return function(E, Runtime)
         end
         local function sized(size) return size and size.Y>0 and size.Y<math.huge end
         local frame = section.Slot:GetSize().X
-        local line, icon = 0, 0
+        local line, icon, cells = 0, 0, {}
         for _, row in ipairs(shown) do
             local part = parts(row)
             local lineSize, first = part.line:GetDesiredSize(), part.line:GetChildAt(0)
@@ -217,12 +220,41 @@ return function(E, Runtime)
             if not (sized(lineSize) and sized(iconSize) and iconSize.X>0 and iconSize.X<math.huge) then return false end
             line = math.max(line, lineSize.Y)
             icon = math.max(icon, iconSize.X + first.Slot.Padding.Right)
+            -- What a cell's values take besides their two boxes: the arrow and the native slot paddings.
+            local arrow, fixed = row.Image_Arrow:GetDesiredSize(), 0
+            for index = 0, part.values:GetChildrenCount() - 1 do
+                local pad = part.values:GetChildAt(index).Slot.Padding
+                fixed = fixed + pad.Left + pad.Right
+            end
+            local titleWide = row.Text_Efefct:GetDesiredSize()
+            cells[#cells+1] = {row=row, part=part, title=type(titleWide)=='table' and titleWide.X or 0,
+                fixed=fixed + (type(arrow)=='table' and arrow.X or 0)}
         end
         local title = screen.Text_CampLevelEffect
         local titleHeight = titleFallback
         if E.valid(title) then
             local size = title:GetDesiredSize()
             if sized(size) then titleHeight = size.Y end
+        end
+        -- One title scale for the whole grid: the scale the tightest cell needs to fit its title between the
+        -- icon and the values, with a fixed gap, never above 1. Every title takes it, so the sizes agree.
+        -- A title that cannot be measured sets no limit; without value widths the scale is left as it was.
+        if valueWidth then
+            local room = frame / 2 - 2 * cellGap - rowInset - icon
+            local scale = 1
+            for _, cell in ipairs(cells) do
+                if cell.title > 0 and cell.title < math.huge then
+                    scale = math.min(scale, (room - titleGap - 2 * valueWidth - cell.fixed) / cell.title)
+                end
+            end
+            scale = math.floor(math.max(titleScaleMin, scale) * 1000) / 1000
+            for _, cell in ipairs(cells) do
+                local fit = cell.row.Text_Efefct:GetParent()
+                if fit.Stretch ~= userScale then fit:SetStretch(userScale) end
+                if math.abs((fit.UserSpecifiedScale or 0) - scale) > 0.0001 then fit:SetUserSpecifiedScale(scale) end
+                local slot = cell.part.box.Slot
+                if slot.Padding.Left ~= titleGap then slot:SetPadding({Left=titleGap,Top=0,Right=0,Bottom=0}) end
+            end
         end
         -- Rows keep the native height, three grid rows the game's own room. The section rises only
         -- as a guard (a taller measured row), and then only until its title clears the last task row shown.
@@ -481,8 +513,9 @@ return function(E, Runtime)
             local shown=arrange(grid,rows,enabled)
             screen:ForceLayoutPrepass()
             grid.taskBound=taskBound(screen)
-            local fitted=fitHeight(screen,grid,shown,grid.taskBound)
-            if fitValues(shown,state) and fitted then
+            local measured,valueWidth=fitValues(shown,state)
+            local fitted=fitHeight(screen,grid,shown,grid.taskBound,valueWidth)
+            if measured and fitted then
                 for name,signature in pairs(signatures) do lastWritten[name]=signature end
             end
         end

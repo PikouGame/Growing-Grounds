@@ -178,8 +178,8 @@ StaticConstructObject=function(class,outer,name)
         assert(name=='GG_TitleFit','values never scale: no fit box around them')
         if name=='GG_TitleFit' then titleBoxes=titleBoxes+1 end
         local box=panel(nil,path,name)
-        box.SetStretch=function(self,v) self.stretch=v end
-        box.SetStretchDirection=function(self,v) self.direction=v end
+        box.SetStretch=function(self,v) self.stretch=v;self.Stretch=v end
+        box.SetUserSpecifiedScale=function(self,v) self.UserSpecifiedScale=v end
         return box
     end
     if name=='GG_ValuesBox' then assert(path=='/Script/UMG.SizeBox');stacks=stacks+1;return panel(nil,path,name) end
@@ -194,7 +194,7 @@ StaticConstructObject=function(class,outer,name)
         return widget({GetFullName=function() return 'Tree.'..name end,class=path,
             GetDesiredSize=function() return {X=0,Y=0} end})
     end
-    assert(name:match('GG_Text_Num_'))
+    assert(name:match('GG_Text_Num_') and not name:find('Metres',1,true) and not name:find('Balance',1,true),'no metres label, no balancing spacer')
     constructed=constructed+1
     if path=='/Script/UMG.HorizontalBox' then return panel() end
     if path=='/Script/UMG.Spacer' then
@@ -308,11 +308,27 @@ local function expectedValueWidth()
     end
     return math.ceil(widest+8)
 end
+-- The one title scale of the grid: the tightest cell's room beside its icon, the 12 gap and its values, never
+-- above 1, never below 0.25, rounded down to a thousandth. Natural widths come from the doubles.
+local titleGapUnits,titleScaleMin=12,0.25
+local function expectedTitleScale(width)
+    local sharedWidth,scale=expectedValueWidth(),1
+    for _,reward in ipairs(gridRows()) do
+        if reward.visibility~=1 then
+            local line=lineOf(reward)
+            local icon=line.children[1]
+            local room=width/2-2*cellGapUnits-24-(icon:GetDesiredSize().X+icon.Slot.Padding.Right)
+            local area=room-titleGapUnits-(2*sharedWidth+reward.Image_Arrow:GetDesiredSize().X)
+            scale=math.min(scale,area/reward.Text_Efefct:GetDesiredSize().X)
+        end
+    end
+    return math.floor(math.max(titleScaleMin,scale)*1000)/1000
+end
 local worst={title=1,byWidth={}}
 local function assertRewardLayout(rows,width,dpi)
     setFrame(width)
     assert(rowStack.Slot.size.X==width,'the grid takes the full width of the section, centred by its own anchor')
-    local sharedWidth,arrowAt=expectedValueWidth(),nil
+    local sharedWidth,arrowAt,scaleAt=expectedValueWidth(),nil,expectedTitleScale(width)
     for _,reward in ipairs(rows) do
         local line=lineOf(reward)
         local icon,titleFit,box=line.children[1],line.children[2],line.children[3]
@@ -322,7 +338,9 @@ local function assertRewardLayout(rows,width,dpi)
         assert(#reward.canvas.children==1,'no second line, no stack')
         local usable=width/2-2*cellGapUnits-24
         -- Title: the fitted title takes the Fill space between the icon and the values.
-        assert(titleFit.class=='/Script/UMG.ScaleBox' and titleFit.stretch==2 and titleFit.direction==1,'titles fit proportionally, shrinking only')
+        assert(titleFit.class=='/Script/UMG.ScaleBox' and titleFit.stretch==6,'titles take a user-specified scale')
+        assert(math.abs(titleFit.UserSpecifiedScale-scaleAt)<0.0001,'every title takes the one scale of the grid: '..scaleAt)
+        assert(box.Slot.Padding.Left>=12,'at least 12 units between the title and its values')
         assert(reward.Text_Efefct.Slot.horizontal==1 and reward.Text_Efefct.Slot.vertical==2,'titles stay left aligned and vertically centred')
         assert(titleFit.Slot.Size.SizeRule==1,'the title owns the free space of the line')
         assert(box.Slot.Size.SizeRule==0 and box.Slot.HorizontalAlignment==3 and box.Slot.VerticalAlignment==2,'the values are Auto width, flush right')
@@ -339,12 +357,12 @@ local function assertRewardLayout(rows,width,dpi)
         local natural,given=values:GetDesiredSize().X,box:GetDesiredSize().X
         assert(given==natural and natural==2*sharedWidth+24,'the values take their natural width')
         local room,titleWide=usable-iconWidth,reward.Text_Efefct:GetDesiredSize().X
-        local area=room-given
-        local titleScale=math.min(1,area/titleWide)
-        assert(reward.Text_Efefct:GetDesiredSize().X*titleScale<=area+0.001,'the title never overflows its room')
+        local area=room-given-box.Slot.Padding.Left
+        local titleScale=titleFit.UserSpecifiedScale
+        assert(titleScale==titleScaleMin or titleWide*titleScale<=area+0.001,'the title never overflows its room')
         assert(reward.Text_Efefct.Font.Size==20,'fitting leaves the native font unchanged')
         worst.title=math.min(worst.title,titleScale)
-        local w=worst.byWidth[width] or {title=1};worst.byWidth[width]=w
+        local w=worst.byWidth[width] or {title=1,english=1};worst.byWidth[width]=w
         w.title=math.min(w.title,titleScale)
         -- Native height: the cell is as tall as the game's own row.
         assert(line:GetDesiredSize().Y==math.max(rowHeight,nativePal.Image_Arrow.height or 0)
@@ -757,6 +775,36 @@ setFrame(frameBefore)
 assertSection(6)
 print('PASS: 2 x 3 grid in declared order, reflow of 2..6 rows, section clears 0..4 tasks, three widths x three DPI x en/fr/ja/de, idle and Construct leave cells, no zero commit')
 
+-- No metres anywhere in the grid: every value text of every shown row is a number or a percentage.
+setRows(true,true,true,true)
+for _,reward in ipairs(gridRows()) do
+    local function walk(node)
+        if node.value then assert(not node.value:find('%dm$') and not node.value:find('m$'),'no metres in the grid: '..node.value) end
+        for _,child in ipairs(node.children or {}) do walk(child) end
+    end
+    walk(reward.Image_Arrow:GetParent())
+end
+-- The title scale is recomputed when the rows shown change and when the language changes.
+local function titleScaleNow() return lineOf(nativePal).children[2].UserSpecifiedScale end
+local sectionWidth=rewardSection.Slot.size.X
+local scaleAll=titleScaleNow()
+assert(scaleAll==expectedTitleScale(sectionWidth) and scaleAll<1,'six rows need smaller titles')
+setRows(false,false,false,false)
+assert(titleScaleNow()>scaleAll and titleScaleNow()==expectedTitleScale(sectionWidth),'fewer, shorter rows leave room for larger titles')
+setRows(true,true,true,true)
+assert(titleScaleNow()==scaleAll,'the same rows give the same scale again')
+local frenchPal,frenchBase=nativePal.Text_Efefct.value,nativeBase.Text_Efefct.value
+nativePal.Text_Efefct:SetText('Pals');nativeBase.Text_Efefct:SetText('Bases')
+language='de';UI.refresh()
+local germanScale=titleScaleNow()
+assert(germanScale==expectedTitleScale(sectionWidth),'a new language is fitted at once')
+language='en';UI.refresh()
+local englishScale=titleScaleNow()
+assert(englishScale==expectedTitleScale(sectionWidth) and germanScale<englishScale,
+    'a longer language gives a smaller scale, to every title at once')
+for _,reward in ipairs(gridRows()) do assert(lineOf(reward).children[2].UserSpecifiedScale==englishScale,'one scale for every title') end
+nativePal.Text_Efefct:SetText(frenchPal);nativeBase.Text_Efefct:SetText(frenchBase)
+UI.refresh()
 -- Task rows. Cells have the native height, so three grid rows fit the game's own room: with 0..4 tasks
 -- shown the section never rises. The clearance logic stays as a guard for a taller measured row.
 local function tallRows(height) nativePal.Image_Arrow.height=height end
@@ -868,9 +916,9 @@ assert(writes==adoptedWrites and prepasses==adoptedPrepasses,'idle after adoptio
 tallRows(32)
 print('PASS: an adopted grid keeps the native baseline and returns to native, then fits again')
 -- With the test doubles' generous glyph widths (10 per character at size 20, the worst of en/fr/ja/de) the
--- titles scale to what the compact values leave; narrower frames shrink them more.
+-- one title scale is set by the tightest cell; narrower frames shrink it more.
 io.write('title scale floor by width:');for _,width in ipairs({520,588,632,656}) do io.write(' ',width,'=',string.format('%.3f',worst.byWidth[width].title)) end;print()
-local floors={[656]=0.3,[632]=0.28,[588]=0.24,[520]=0.18}
+local floors={[656]=0.3,[632]=0.28,[588]=0.25,[520]=0.25}
 for width,floor in pairs(floors) do
     assert(worst.byWidth[width].title>=floor,'titles stay readable at '..width)
 end
