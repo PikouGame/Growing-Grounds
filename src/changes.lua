@@ -29,8 +29,10 @@ return function(E)
         -- A Palbox taken in hand changes build state without any base changing, and can do so
         -- after the notification of its creation: its boundary must not wait five seconds.
         local held=''
-        local isPlacing=E.runtime and E.runtime.isPlacing
-        if isPlacing then
+        local runtime=E.runtime
+        local isPlacing=runtime and runtime.isPlacing
+        -- A dedicated server has no player to hold a Palbox: it reads none of these states.
+        if isPlacing and not (runtime.isDedicated and models[1] and runtime.isDedicated(models[1])) then
             for _,box in ipairs(E.objects.tracked('BP_BuildObject_PalBoxV2_C') or {}) do
                 if isPlacing(box) then held=held..box:GetFullName()..';' end
             end

@@ -109,10 +109,23 @@ do
     assert(C.check() and not C.check(),'a placed or cancelled Palbox reconciles once')
     home.CurrentState=2;assert(not C.check(),'other build states are not watched')
     assert(scans==3,'the Palbox observer only uses its event-maintained set')
-    -- A runtime without the predicate (older module beside a newer observer) is left alone.
+    -- A dedicated server has no player to hold a Palbox: it reads no build state at all.
+    local third=palbox('World.PalboxInHand3',SIMULATION)
+    hooks['/Game/Pal/Blueprint/MapObject/BuildObject/BP_BuildObject_PalBoxV2.BP_BuildObject_PalBoxV2_C'](third)
+    local asked,real,context=0,E.runtime.isPlacing,nil
+    E.runtime.isPlacing=function(o) asked=asked+1;return real(o) end
+    E.runtime.isDedicated=function(o) context=o;return true end
+    for _=1,100 do assert(not C.check()) end
+    assert(asked==0,'a dedicated server reads no build state')
+    assert(context and context.alive and context.GetLevel,'a tracked base gives the context')
+    E.runtime.isDedicated=function() return false end
+    assert(C.check() and asked>0 and not C.check(),'a client or a host watches its Palboxes')
+    -- A runtime without the predicates (older module beside a newer observer) is left alone.
+    E.runtime.isDedicated=nil
+    assert(not C.check(),'no dedicated answer means a machine with a player')
     E.runtime.isPlacing=nil
-    ghost.alive=true
-    assert(not C.check())
+    assert(C.check() and not C.check(),'without the predicate nothing is in hand, said once')
+    assert(scans==3)
 end
 
 -- Failed native registration keeps the slow fallback, never four scans/second.

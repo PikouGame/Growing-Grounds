@@ -245,6 +245,16 @@ do
     local remote=box(SIMULATION,nil)
     RT.updatePlacing({remote},{},obj({authority=false}));native(remote)
     util.GetLocalPlayerUID,util.GetGuildByPlayerUId=nil,nil
+    -- A process is a dedicated server or not for its whole life: the engine is asked once.
+    local kindAsked=0
+    util.IsDedicatedServer=function() kindAsked=kindAsked+1;return true end
+    for _=1,50 do assert(RT.isDedicated(host)==true) end
+    assert(kindAsked==1,'the kind of process is asked once')
+    util.IsDedicatedServer=function() kindAsked=kindAsked+1;return false end
+    local player=dofile(root..'src/runtime.lua')(E)
+    for _=1,50 do assert(player.isDedicated(host)==false) end
+    assert(kindAsked==2,'a machine with a player is asked once too')
+    util.IsDedicatedServer=nil
     -- Through the refresh: the placed Palbox and the one in hand end at the same radius.
     local own=camp(ids[2],6160,false)
     local home,inHand=placed(ids[2],true),box(SIMULATION,nil)

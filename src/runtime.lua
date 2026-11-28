@@ -245,6 +245,12 @@ return function(E)
     local SIMULATION = 1
     local placing = {}
     function R.isPlacing(actor) return E.valid(actor) and actor.CurrentState == SIMULATION end
+    -- A process is a dedicated server or not for its whole life: the engine is asked once.
+    local dedicated
+    function R.isDedicated(context)
+        if dedicated == nil then dedicated = utility():IsDedicatedServer(context) and true or false end
+        return dedicated
+    end
     -- The radius a new base of the local player's guild gets: it takes the guild's level at once.
     local function placementRadius(boxes, byId, context)
         local best
