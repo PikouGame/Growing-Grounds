@@ -2,7 +2,7 @@ local root = assert(arg[1], 'pass the mod root with trailing slash')
 local Texts = dofile(root .. 'src/texts.lua')
 
 local cultures = {'en','ja','de','es','es-MX','fr','id','it','ko','pl','pt-BR','ru','th','tr','vi','zh-Hans','zh-Hant'}
-local keys = {'rangeRow','chestRow','rangeGrowthTitle','rangeGrowthTip','rangeCapTitle','rangeCapTip','chestCapTitle','chestCapTip','palboxRow','palboxCapTitle','palboxCapTip','palboxStartTitle','palboxStartTip','chestBonus','off'}
+local keys = {'rangeRow','chestRow','rangeGrowthTitle','rangeGrowthTip','rangeCapTitle','rangeCapTip','chestCapTitle','chestCapTip','palboxRow','palboxCapTitle','palboxCapTip','palboxStartTitle','palboxStartTip','torchRow','torchCapTitle','torchCapTip','chestBonus','off'}
 
 local function same(a, b, what)
     assert(#a == #b, what .. ': ' .. #a .. ' items, expected ' .. #b)
@@ -99,7 +99,7 @@ for _, culture in ipairs(cultures) do
     local native = math.max(utf8.len(game[culture][1]), utf8.len(game[culture][2]))
     local limit = math.floor(native * 4 / 3)
     local texts = Texts.get(culture)
-    for _, key in ipairs({'rangeRow', 'chestRow'}) do
+    for _, key in ipairs({'rangeRow', 'chestRow', 'palboxRow', 'torchRow'}) do
         local length = utf8.len(texts[key])
         assert(length <= limit, culture .. '.' .. key .. ' is ' .. length .. ' characters, the limit is ' .. limit)
     end
@@ -151,7 +151,7 @@ print('PASS: base and Guild Chest use the game\'s own words in every culture')
 for i = 1, #cultures do
     for j = i + 1, #cultures do
         local a, b = Texts.get(cultures[i]), Texts.get(cultures[j])
-        for _, key in ipairs({'rangeCapTip', 'chestCapTip'}) do
+        for _, key in ipairs({'rangeCapTip', 'chestCapTip', 'torchCapTip'}) do
             assert(a[key] ~= b[key], cultures[i] .. ' and ' .. cultures[j] .. ' share the same ' .. key)
         end
     end
@@ -267,4 +267,14 @@ for _,culture in ipairs(cultures) do
     local _,count=label:gsub("%%d", "")
     assert(count==1 and string.format(label,10):find("+10",1,true)==1,culture)
 end
+assert(Texts.get('en').torchRow=='Torch Burn Time')
+for _,culture in ipairs(cultures) do
+    local t=Texts.get(culture)
+    assert(has(t.torchCapTitle,'Growing Grounds'),culture..' torch title lost the mod name')
+    for _,number in ipairs({'350','1000','0'}) do assert(has(t.torchCapTip,number),culture..' torch tip lost '..number) end
+    assert(t.torchCapTip:find('%+%%?350') and t.torchCapTip:find('%+%%?1000'),culture..' torch tip lost the signs')
+    assert(t.torchRow~=Texts.get('en').torchRow or culture=='en',culture..' torch row left in English')
+end
+print('PASS: torch row and setting texts provided in all 17 cultures')
+
 print("PASS: chest bonus labels start with the extra count in all 17 cultures")
