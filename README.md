@@ -47,27 +47,31 @@ See [INSTALL.txt](INSTALL.txt) for configuration and removal.
 Use your existing loader installation; the mod does not bundle UE4SS or require
 PalSchema. Steam Workshop deployment of this mod remains unverified.
 
-## What changes in 0.2.2-beta
+## What changes in 0.2.3-beta
 
-- **Feeding boxes grow too.** The Feed Box and Cold Food Box gain the same bonus
-  slots as your chests, and your Pals eat from the extra slots.
-- **A clearer chest label.** The bonus reads as the extra slots alone ("+10 slots")
-  in the chest's title bar, just before Take All. The item grid keeps its native
-  position, and a long or translated chest name hides the label instead of being
-  covered by it.
-- **Guild Chest on dedicated servers.** Its bonus label now shows there too.
-- **True-to-size placement.** While you place a new Palbox, its boundary shows the
-  size your guild's bases have at your level instead of the original size.
-- **Lighter background checks**, on servers and clients.
+- **Torches burn longer.** Torches inside your base burn longer as it levels up:
+  +10% at base level 1, +350% at level 35 by default, so a torch lasts 4.5 times
+  its native time at the last level. The Torch, both Wall Torches, the Candle Stand,
+  the Fire Stand and both Fireplaces count; lamps and campfires do not. The new
+  setting `maxTorchBonusPercent` (0..1000, steps of 10) sets the bonus at the last
+  level, and 0 turns it off. The server decides it, and the longer time is applied
+  again after a restart.
+- **A tidier reward screen.** The Base Level Reward screen lays the rewards out in
+  two columns and three rows, one line each, with full-size numbers and a wider
+  section. The range row shows its percentage without metres in the grid.
 
-Settings, migrations and the saved format are unchanged.
+**Update the server and every client together.** A 0.2.2-beta or older 0.2.x client
+on a 0.2.3-beta server loses the Palbox Boxes row and the outer boundary preview
+while the torch bonus is above 0 (range and chest rows still show); setting
+`maxTorchBonusPercent=0` on the server avoids that until everyone has updated.
+Settings and the saved format are unchanged.
 
 If upgrading from 0.2.0-beta, first follow the
 [0.2.1-beta notes](publishing/release-0.2.1-beta.txt): preserve your settings,
 remove the GG launcher wrapper and replace the mod folder as explained in
 [INSTALL.txt](INSTALL.txt). The old `automaticBackups` option is ignored.
 
-See [release notes](publishing/release-0.2.2-beta.txt).
+See [release notes](publishing/release-0.2.3-beta.txt).
 Historical notes remain in [publishing/](publishing/).
 
 ## Testing and current limits
@@ -90,6 +94,12 @@ through Proton/Wine before the final audit refactor. Its centralized settings an
 widget-lifecycle fixes are covered by automated checks, but this final refactor
 has not yet had a native game session. Smaller starting Palbox capacities and
 their save/reload lifecycle remain unverified.
+
+For 0.2.3, seen in game on a dedicated server with one client, in English: the
+reward grid at base level 23, and the server log reporting 3 torches written and
+2 lit torches extended at start (3 and 3 after later restarts). A Pal relighting a
+torch at night, the grid with one to three task rows and non-English layouts have
+not been seen in game yet: automated checks only.
 
 For 0.2.2, seen in game on a dedicated server with one client, in English: the
 "+10 slots" label on a Metal Chest and on the Guild Chest, a Cold Food Box grown
