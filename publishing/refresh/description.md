@@ -1,6 +1,6 @@
 ![Growing Grounds with the game's actual Base Upgrade rewards.](https://raw.githubusercontent.com/leloraxe/Growing-Grounds/a6b14c8c5ff711e8dcb1f6d53cfec4a9716b1ce6/assets/showcase/refresh/growing-grounds-banner.png)
 
-Give your base room to grow—and enjoy the moment it does. Every base upgrade brings more range, more chest slots and more Palbox boxes, with current and next values shown in the game's own menu.
+Give your base room to grow—and enjoy the moment it does. Every base upgrade brings more range, more chest slots, more Palbox boxes and longer-burning torches, with current and next values shown in the game's own menu.
 
 ![Default radius illustrated to scale: 35 m at level 1, 49 m at level 11, 70 m at level 26.](https://raw.githubusercontent.com/leloraxe/Growing-Grounds/a6b14c8c5ff711e8dcb1f6d53cfec4a9716b1ce6/assets/showcase/refresh/growing-grounds-range.png)
 
@@ -14,9 +14,13 @@ Chests gain up to 18 bonus slots, spread across the base levels, and the Feed Bo
 
 Start with 32 boxes and grow to 64 total—or choose your own start and maximum, such as 1 → 16. Your guild's progression applies once; extra bases do not multiply it. Occupied, locked or open boxes are kept. Global Palbox storage is unchanged.
 
-![The five settings with defaults and limits: range gain 4% (0–20%), maximum range bonus +100% (0–300%), bonus chest slots 18 (0–42 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1–96 each).](https://raw.githubusercontent.com/leloraxe/Growing-Grounds/a6b14c8c5ff711e8dcb1f6d53cfec4a9716b1ce6/assets/showcase/refresh/growing-grounds-settings.png)
+![Torch burn time: +350% at base level 35 by default, 4.5 times the native time, spread across the 35 base levels; +230% at level 23. The game's Base Level Reward screen at level 23 shows Torch Burn Time 230% to 240% beside the other rewards.](https://raw.githubusercontent.com/leloraxe/Growing-Grounds/a6b14c8c5ff711e8dcb1f6d53cfec4a9716b1ce6/assets/showcase/refresh/growing-grounds-torch.png)
 
-Five controls sit beside the game’s base and building settings: range gain, range cap, chest slots, and starting and maximum Palbox boxes. Dedicated servers use config.lua.
+Torches inside your base burn longer as it levels up: by default +10% at level 1 and +350% at level 35, so a torch lasts 4.5 times its native time. The Torch, Wall Torches, Candle Stand, Fire Stand and Fireplaces count; lamps and campfires do not. Set the bonus at the last level anywhere from 0 to +1000%; 0 turns it off. The server decides it, so update the server and every client together.
+
+![The six settings with defaults and limits: range gain 4% (0–20%), maximum range bonus +100% (0–300%), bonus chest slots 18 (0–42 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1–96 each), torch burn time bonus +350% (0–1000% in steps of 10).](https://raw.githubusercontent.com/leloraxe/Growing-Grounds/a6b14c8c5ff711e8dcb1f6d53cfec4a9716b1ce6/assets/showcase/refresh/growing-grounds-settings.png)
+
+Six controls sit beside the game’s base and building settings: range gain, range cap, chest slots, starting and maximum Palbox boxes, and the torch burn time bonus. Dedicated servers use config.lua.
 
 ## Getting started
 

@@ -1,7 +1,7 @@
 {
   "state": "",
-  "summary": "Give your base room to grow: extra range, chest slots and Palbox boxes as you level up. Five adjustable world settings, native rewards and a blue upgrade celebration. For host/server and clients.",
-  "intro": "Give your base room to grow—and enjoy the moment it does. Every base upgrade brings more range, more chest slots and more Palbox boxes, with current and next values shown in the game's own menu.",
+  "summary": "Give your base room to grow: range, chest slots, Palbox boxes and longer-burning torches as you level up. Six world settings, native rewards, a blue upgrade celebration. For host/server and clients.",
+  "intro": "Give your base room to grow—and enjoy the moment it does. Every base upgrade brings more range, more chest slots, more Palbox boxes and longer-burning torches, with current and next values shown in the game's own menu.",
   "sections": [
     {
       "title": "More room to build",
@@ -22,10 +22,16 @@
       "text": "Start with 32 boxes and grow to 64 total—or choose your own start and maximum, such as 1 → 16. Your guild's progression applies once; extra bases do not multiply it. Occupied, locked or open boxes are kept. Global Palbox storage is unchanged."
     },
     {
+      "title": "Torches that last longer",
+      "image": "growing-grounds-torch.png",
+      "alt": "Torch burn time: +350% at base level 35 by default, 4.5 times the native time, spread across the 35 base levels; +230% at level 23. The game's Base Level Reward screen at level 23 shows Torch Burn Time 230% to 240% beside the other rewards.",
+      "text": "Torches inside your base burn longer as it levels up: by default +10% at level 1 and +350% at level 35, so a torch lasts 4.5 times its native time. The Torch, Wall Torches, Candle Stand, Fire Stand and Fireplaces count; lamps and campfires do not. Set the bonus at the last level anywhere from 0 to +1000%; 0 turns it off. The server decides it, so update the server and every client together."
+    },
+    {
       "title": "Your world. Your pace.",
       "image": "growing-grounds-settings.png",
-      "alt": "The five settings with defaults and limits: range gain 4% (0–20%), maximum range bonus +100% (0–300%), bonus chest slots 18 (0–42 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1–96 each).",
-      "text": "Five controls sit beside the game’s base and building settings: range gain, range cap, chest slots, and starting and maximum Palbox boxes. Dedicated servers use config.lua."
+      "alt": "The six settings with defaults and limits: range gain 4% (0–20%), maximum range bonus +100% (0–300%), bonus chest slots 18 (0–42 in steps of 6), starting Palbox boxes 32 and maximum total 64 (1–96 each), torch burn time bonus +350% (0–1000% in steps of 10).",
+      "text": "Six controls sit beside the game’s base and building settings: range gain, range cap, chest slots, starting and maximum Palbox boxes, and the torch burn time bonus. Dedicated servers use config.lua."
     }
   ],
   "install": "Install on the host/server and on every client with a compatible Palworld UE4SS loader, and keep both sides on the same version. When updating, keep your config.lua and world-settings files. Coming from 0.2.0-beta? Its backup companion is gone: follow the installation guide. Checked in game through Proton/Wine; native Windows and Palbox starts below 32 are not tested yet.",
