@@ -157,6 +157,109 @@ near(rings.AreaRange.RelativeScale3D.Z,100)
 reloaded.updateRing(actor,{['1:0:0:0']=base}); near(rings.AreaRange.RelativeScale3D.X,94.5)
 print('PASS: growth, reload idempotence, authority, guild ownership, client display, reset, boundary scaling')
 
+-- The Palbox a player is placing (build state Simulation) has no base yet, and the game draws
+-- its boundary at the native radius. A new base takes its guild's level at once, so the
+-- boundary shows the radius the guild's bases have at that level.
+do
+    local savedConfig,savedFind,savedLog=E.config,FindAllOf,E.log
+    local savedSpacing={settings.BaseCampNeighborMinimumDistance,settings.BaseCampNeighborMinimumDistance_PVP}
+    E.config={resetToVanilla=false}
+    local logs={}
+    E.log=function(line) logs[#logs+1]=line end
+    local RT=dofile(root..'src/runtime.lua')(E)
+    local SIMULATION,AVAILABLE=1,3
+    local count=0
+    local function box(state,model)
+        count=count+1
+        local name='Palbox'..count
+        local actor=obj({CurrentState=state,GetModel=function() return model end,GetFullName=function() return name end})
+        for _,field in ipairs({'AreaRange','AreaRange1'}) do
+            -- The blueprint's own scales: the second surface sits 0.01 outside the first.
+            local extra=field=='AreaRange1' and 0.01 or 0
+            actor[field]=obj({RelativeScale3D={X=70+extra,Y=70+extra,Z=100+extra},
+                SetRelativeScale3D=function(self,v) self.RelativeScale3D=v end})
+        end
+        return actor
+    end
+    local asked=0
+    local function placed(id,own)
+        local concrete=obj({BaseCampId=id,bForRaidBossArea=false,
+            IsSameGuildInLocalPlayer=function() asked=asked+1;return own end})
+        return box(AVAILABLE,obj({GetConcreteModel=function() return concrete end}))
+    end
+    local function camp(id,radius,authority)
+        local model=newBase(20,radius,authority)
+        model.GetId=function() return id end
+        return model
+    end
+    local function native(actor)
+        near(actor.AreaRange.RelativeScale3D.X,70);near(actor.AreaRange1.RelativeScale3D.X,70.01)
+    end
+    local function shown(actor,radius)
+        near(actor.AreaRange.RelativeScale3D.X,radius/50);near(actor.AreaRange.RelativeScale3D.Y,radius/50)
+        near(actor.AreaRange1.RelativeScale3D.X,radius/50+0.01)
+        near(actor.AreaRange.RelativeScale3D.Z,100);near(actor.AreaRange1.RelativeScale3D.Z,100.01)
+    end
+    local ids={{A=11,B=0,C=0,D=0},{A=12,B=0,C=0,D=0},{A=13,B=0,C=0,D=0}}
+    -- A client of a dedicated server: two bases of its guild (one held back by a neighbour)
+    -- and a larger base of another guild.
+    local held,full,other=camp(ids[1],5250,false),camp(ids[2],6160,false),camp(ids[3],7000,false)
+    local byId={['11:0:0:0']=held,['12:0:0:0']=full,['13:0:0:0']=other}
+    local boxes={placed(ids[1],true),placed(ids[2],true),placed(ids[3],false)}
+    -- Nobody is placing a Palbox: no guild is asked, as on a dedicated server.
+    RT.updatePlacing(boxes,byId,held)
+    assert(asked==0 and #logs==0,'idle refreshes read nothing for the placement boundary')
+    local ghost=box(SIMULATION,nil)
+    boxes[#boxes+1]=ghost
+    RT.updatePlacing(boxes,byId,held)
+    shown(ghost,6160)
+    assert(#logs==1 and logs[1]=='Palbox being placed: boundary shown at 6160.00 cm',tostring(logs[1]))
+    for i=1,3 do native(boxes[i]) end -- placed Palboxes belong to updateRing
+    for _=1,20 do RT.updatePlacing(boxes,byId,held) end
+    shown(ghost,6160);assert(#logs==1,'a stable placement logs once')
+    -- The guild's bases change while the Palbox is still in hand.
+    full.AreaRange=6300;RT.updatePlacing(boxes,byId,held)
+    shown(ghost,6300);assert(#logs==2)
+    -- Only another guild's base in sight: a client cannot know its own radius, the game's stays.
+    local lone=box(SIMULATION,nil)
+    RT.updatePlacing({boxes[3],lone},byId,other)
+    native(lone);assert(#logs==2)
+    -- No base at all on the machine that holds the rules: the guild's level gives the radius.
+    local uid={A=5,B=6,C=7,D=8}
+    local guild=obj({GetBaseCampLevel=function() return 20 end})
+    util.GetLocalPlayerUID=function() return uid end
+    util.GetGuildByPlayerUId=function(_,_,id) assert(id.A==5 and id.B==6 and id.C==7 and id.D==8);return guild end
+    local host=obj({authority=true})
+    local first=box(SIMULATION,nil)
+    RT.updatePlacing({first},{},host)
+    shown(first,at(20));near(at(20),6160)
+    E.config.resetToVanilla=true
+    local reset=box(SIMULATION,nil)
+    RT.updatePlacing({reset},{},host);native(reset)
+    E.config.resetToVanilla=false
+    guild=nil
+    local guildless=box(SIMULATION,nil)
+    RT.updatePlacing({guildless},{},host);native(guildless)
+    -- The same lookup is never tried by a client: its own settings are not the server's.
+    guild=obj({GetBaseCampLevel=function() return 20 end})
+    local remote=box(SIMULATION,nil)
+    RT.updatePlacing({remote},{},obj({authority=false}));native(remote)
+    util.GetLocalPlayerUID,util.GetGuildByPlayerUId=nil,nil
+    -- Through the refresh: the placed Palbox and the one in hand end at the same radius.
+    local own=camp(ids[2],6160,false)
+    local home,inHand=placed(ids[2],true),box(SIMULATION,nil)
+    FindAllOf=function(class)
+        if class=='PalBaseCampModel' then return {own} end
+        if class=='BP_BuildObject_PalBoxV2_C' then return {home,inHand} end
+        return {}
+    end
+    RT.refresh()
+    shown(home,6160);shown(inHand,6160);near(own.AreaRange,6160)
+    FindAllOf,E.config,E.log=savedFind,savedConfig,savedLog
+    settings.BaseCampNeighborMinimumDistance,settings.BaseCampNeighborMinimumDistance_PVP=savedSpacing[1],savedSpacing[2]
+end
+print('PASS: the Palbox being placed shows its guild radius, native without a base to read, exact on the host')
+
 local close = {
     {baseline=3500,desired=7000,maximum=7000,x=0,y=0},
     {baseline=3500,desired=7000,maximum=7000,x=10500,y=0},

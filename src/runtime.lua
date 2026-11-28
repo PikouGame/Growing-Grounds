@@ -241,6 +241,56 @@ return function(E)
         end
         scale(actor,radius)
     end
+    -- EPalBuildObjectState.Simulation: the Palbox a player is placing, before a base exists for it.
+    local SIMULATION = 1
+    local placing = {}
+    -- The radius a new base of the local player's guild gets: it takes the guild's level at once.
+    local function placementRadius(boxes, byId, context)
+        local best
+        for _, actor in ipairs(boxes) do
+            local mapModel = E.valid(actor) and actor:GetModel()
+            local concrete = E.valid(mapModel) and mapModel:GetConcreteModel(false)
+            if E.valid(concrete) and not concrete.bForRaidBossArea and concrete:IsSameGuildInLocalPlayer() then
+                local base = byId[guid(concrete.BaseCampId)]
+                local radius = E.valid(base) and base:GetRange()
+                if positive(radius) and (not best or radius > best) then best = radius end
+            end
+        end
+        -- The guild's bases already have it, written by the server. The largest is the one no
+        -- neighbour holds back, as a new base stands clear of every other.
+        if best then return best end
+        -- No base to read it from: only the machine that holds the rules can work it out.
+        if not E.valid(context) or not R.isAuthority(context) then return end
+        local id = utility():GetLocalPlayerUID(context)
+        local guild = utility():GetGuildByPlayerUId(context, {A=id.A, B=id.B, C=id.C, D=id.D})
+        if not E.valid(guild) then return end
+        local baseline = R.baseline(context)
+        return E.config.resetToVanilla and baseline or E.range.radius(baseline, guild:GetBaseCampLevel(), R.policy(context))
+    end
+    -- While a Palbox is being placed the game draws its boundary at the native radius.
+    -- Show the radius the base will have once placed. Display only: nothing is written to a base.
+    function R.updatePlacing(boxes, byId, context)
+        local inHand = {}
+        for _, actor in ipairs(boxes) do
+            if E.valid(actor) and actor.CurrentState == SIMULATION then inHand[#inHand+1] = actor end
+        end
+        -- Nobody is placing a Palbox, as always on a dedicated server: nothing else is read.
+        if #inHand == 0 then placing = {}; return end
+        local radius = placementRadius(boxes, byId, context)
+        local live = {}
+        for _, actor in ipairs(inHand) do
+            local name = actor:GetFullName()
+            live[name] = true
+            if radius then
+                scale(actor, radius)
+                if placing[name] ~= radius then
+                    placing[name] = radius
+                    E.log(string.format('Palbox being placed: boundary shown at %.2f cm', radius))
+                end
+            end
+        end
+        for name in pairs(placing) do if not live[name] then placing[name] = nil end end
+    end
     local function refresh()
         if E.boundary then E.boundary.beginRefresh() end
         if E.preview then E.guard('preview discovery',E.preview.refresh) end
@@ -311,11 +361,13 @@ return function(E)
             end)
         end
         for id in pairs(seen) do if not live[id] then seen[id] = nil end end
+        local boxes = all('BP_BuildObject_PalBoxV2_C')
         if next(byId) then
-            for _, actor in ipairs(all('BP_BuildObject_PalBoxV2_C')) do
+            for _, actor in ipairs(boxes) do
                 E.guard('boundary sync', function() R.updateRing(actor, byId) end)
             end
         end
+        E.guard('placement boundary', function() R.updatePlacing(boxes, byId, context) end)
         if E.boundary then E.boundary.endRefresh() end
         if E.preview then E.guard('preview cleanup',E.preview.finish) end
     end
