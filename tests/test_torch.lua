@@ -131,10 +131,13 @@ b34.level=34
 local unlit=torch(b34,240);local hooked=torch(b34,240,true);local bare=torch(nil,240,true)
 set(unlit,hooked,bare);T=new()
 fire(IGN,hooked);local hookedTicks=hooked.ExtinctionDateTime.Ticks
-T.refresh();unlit.switch.state=0;unlit.ExtinctionDateTime.Ticks=5;T.refresh()
+T.refresh()
+-- The game lights it later; the level change makes the next sweep run carry again.
+unlit.switch.state=0;unlit.ExtinctionDateTime.Ticks=5;b34.level=35;T.refresh()
 assert(unlit.ExtinctionDateTime.Ticks==5,'a torch seen unlit is lit later by the game, not by a load')
 assert(hooked.ExtinctionDateTime.Ticks==hookedTicks,'a torch lit through the hook is not extended again')
 assert(bare.ExtinctionDateTime.Ticks==279339160000000,'no extension outside a base')
+b34.level=34
 cap=0;local zero=torch(b34,240,true);set(zero);T=new();T.refresh()
 assert(zero.ExtinctionDateTime.Ticks==279339160000000,'cap 0 leaves a lit torch alone');cap=350
 
