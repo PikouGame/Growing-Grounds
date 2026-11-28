@@ -36,8 +36,9 @@ local function label()
             return {X=self.value=='%' and self.Font.Size*0.75 or utf8.len(self.value)*self.Font.Size*0.5,Y=self.Font.Size}
         end})
 end
-local function panel(width,class)
-    local p=widget({children={},WidthOverride=width,class=class or '/Script/UMG.HorizontalBox'})
+local function panel(width,class,name)
+    local p=widget({children={},WidthOverride=width,class=class or '/Script/UMG.HorizontalBox',
+        GetFullName=name and function() return 'Tree.'..name end or nil})
     p.GetChildrenCount=function(self) return #self.children end
     p.GetChildAt=function(self,i)
         local child=self.children[i+1]
@@ -52,39 +53,59 @@ local function panel(width,class)
             SetPadding=function(slot,v) slot.padding=v;slot.Padding=v end,
             SetSize=function(slot,v) slot.Size=v end,
             SetVerticalAlignment=function(slot,v) slot.vertical=v;slot.VerticalAlignment=v end,
-            SetHorizontalAlignment=function(slot,v) slot.horizontal=v;slot.HorizontalAlignment=v end}
+            SetHorizontalAlignment=function(slot,v) slot.horizontal=v;slot.HorizontalAlignment=v end,
+            SetAnchors=function(slot,v) slot.anchors=v end,SetAlignment=function(slot,v) slot.alignment=v end,
+            SetOffsets=function(slot,v) slot.offsets=v end,SetAutoSize=function(slot,v) slot.autoSize=v end}
+        if self.onAdd then self.onAdd(self,child) end
         return child.Slot
     end
     p.AddChildToHorizontalBox=p.AddChild
+    p.AddChildToVerticalBox=p.AddChild
+    p.AddChildToCanvas=p.AddChild
     p.SetWidthOverride=function(self,v) self.WidthOverride=v end
+    p.SetHeightOverride=function(self,v) self.HeightOverride=v end
+    -- Horizontal boxes sum widths and take the tallest child; vertical boxes the opposite. Collapsed
+    -- children take no room; SizeBox overrides win over the content.
     p.GetDesiredSize=function(self)
-        if self.WidthOverride then return {X=self.WidthOverride,Y=20} end
-        local x=0
+        local vertical=self.class=='/Script/UMG.VerticalBox'
+        local x,y=0,0
         for _,child in ipairs(self.children) do
-            x=x+child:GetDesiredSize().X+(child.Slot.padding and child.Slot.padding.Left or 0)
+            if child.visibility~=1 then
+                local size,slot=child:GetDesiredSize(),child.Slot
+                local padX,padY=slot.Padding.Left+slot.Padding.Right,slot.Padding.Top+slot.Padding.Bottom
+                if vertical then y=y+size.Y+padY;x=math.max(x,size.X+padX)
+                else x=x+size.X+padX;y=math.max(y,size.Y+padY) end
+            end
         end
-        return {X=x,Y=20}
+        return {X=self.WidthOverride or x,Y=self.HeightOverride or y}
     end
     return p
 end
 local hook,created,writes,prepasses=nil,0,0,0
-local parent=panel()
-local rewardSection=widget({Slot=obj({position={X=0,Y=148},size={X=656,Y=152},
-    GetSize=function(self) return self.size end, SetSize=function(self,s) self.size=s end,
-    IsA=function(_,p) return p=='/Script/UMG.CanvasPanelSlot' end,
-    GetPosition=function(self) return self.position end,
-    SetPosition=function(self,p) self.position=p end})})
-local rowStack=widget({parent=rewardSection})
+local parent=panel(nil,'/Script/UMG.VerticalBox','VerticalBox_0')
+local function canvasSlot(position,size)
+    return obj({position=position,size=size,
+        GetSize=function(self) return self.size end, SetSize=function(self,s) self.size=s end,
+        IsA=function(_,p) return p=='/Script/UMG.CanvasPanelSlot' end,
+        GetPosition=function(self) return self.position end,
+        SetPosition=function(self,p) self.position=p end})
+end
+-- LevelEffect canvas (Top 148, 656x152) > VerticalBox_2 (Top 8, 588x138) > VerticalBox_0.
+local rewardSection=widget({Slot=canvasSlot({X=0,Y=148},{X=656,Y=152})})
+local rowStack=widget({parent=rewardSection,Slot=canvasSlot({X=0,Y=8},{X=588,Y=138})})
 parent.parent=rowStack
 local texture=obj({})
 local function row(name)
     local pre,aft=label(),label()
     local preBox,aftBox=panel(72,'/Script/UMG.SizeBox'),panel(72,'/Script/UMG.SizeBox')
     preBox:AddChild(pre);aftBox:AddChild(aft)
-    -- Native reward hierarchy from WBP_IngameMenu_MissionLevelEffect:
-    -- icon (24 + 12 padding), auto title, fill spacer, values (72), arrow (24).
+    -- Native reward hierarchy from WBP_IngameMenu_MissionLevelEffect: CanvasPanel_0 > HorizontalBox_0 =
+    -- icon (24 + 12 padding), auto title, fill spacer, values (72), arrow (24 x 32).
+    local canvas=panel(nil,'/Script/UMG.CanvasPanel')
     local content=panel()
+    canvas:AddChild(content)
     local icon=panel(24,'/Script/UMG.SizeBox')
+    icon:AddChild(widget({GetDesiredSize=function() return {X=24,Y=24} end}))
     content:AddChild(icon):SetPadding({Left=0,Right=12,Top=0,Bottom=0})
     local title=label();title.freshHandle=true;content:AddChild(title):SetVerticalAlignment(2)
     local spacer=widget({class='/Script/UMG.Spacer',GetDesiredSize=function() return {X=0,Y=0} end})
@@ -94,10 +115,14 @@ local function row(name)
     content:AddChild(arrow):SetVerticalAlignment(2)
     content:AddChild(aftBox):SetPadding({Left=0,Right=0,Top=1,Bottom=0})
     return widget({GetFullName=function() return name end,WidgetTree=obj({}),
-        Text_Efefct=title,Text_Num_Pre=pre,Text_Num_Aft=aft,content=content,
+        Text_Efefct=title,Text_Num_Pre=pre,Text_Num_Aft=aft,content=content,canvas=canvas,
         Image_Icon=widget({SetBrushFromTexture=function(self,v) self.texture=v end}),
         Image_Arrow=arrow,SizeBox_Aft=aftBox,
-        GetDesiredSize=function() return {X=588,Y=32} end,
+        GetDesiredSize=function(self)
+            local y=0
+            for _,child in ipairs(canvas.children) do y=math.max(y,child:GetDesiredSize().Y) end
+            return {X=588,Y=y}
+        end,
         ForceLayoutPrepass=function() prepasses=prepasses+1 end,
         SetEffectInfo=function(self,_,_,_,canLevelup)
             writes=writes+1
@@ -110,16 +135,22 @@ local function reconstruct(w)
     w.Image_Icon:SetBrushFromTexture(w.Texture)
     hook({get=function() return w end})
 end
-parent.AddChildToVerticalBox=function(self,w)
-    assert(w.Texture==texture, 'texture must exist before first Construct')
-    local slot=self:AddChild(w);reconstruct(w);return slot
+-- A row's first attachment to a live tree is when the game runs its Construct.
+local function onAdd(box,w)
+    if w.Text_Efefct and not w.attached then
+        w.attached=true
+        assert(w.Texture==texture, 'texture must exist before first Construct')
+        reconstruct(w)
+    end
 end
 local nativePal,nativeBase=row('vanilla-pal'),row('vanilla-base')
+nativePal.attached,nativeBase.attached=true,true
 parent:AddChild(nativePal);parent:AddChild(nativeBase)
 local model=obj({IsAvailable=function() return true end})
 local screen=obj({CanLevelup=false,active=true,IsActivated=function(self) return self.active end,
     ForceLayoutPrepass=function() end,GetFullName=function() return 'screen' end,
     GetBaseCampModel=function() return model end,GetOwningPlayer=function() return obj({}) end,
+    WidgetTree=obj({}),Text_CampLevelEffect=label(),
     WBP_IngameMenu_MissionLevelEffect=nativePal,WBP_IngameMenu_MissionLevelEffect_1=nativeBase})
 local library={Create=function() created=created+1;return row('row'..created) end}
 StaticFindObject=function(path)
@@ -127,25 +158,38 @@ StaticFindObject=function(path)
     if path:find('KismetRenderingLibrary',1,true) then return {ImportFileAsTexture2D=function() return texture end} end
     return obj({path=path})
 end
-local constructed,titleBoxes=0,0
+local constructed,titleBoxes,stacks,grids=0,0,0,0
 StaticConstructObject=function(class,outer,name)
     assert(outer:IsValid())
-    if class.path=='/Script/UMG.ScaleBox' then
-        assert(name=='GG_TitleFit')
-        titleBoxes=titleBoxes+1
-        local box=panel(nil,class.path)
+    local path=class.path
+    if path=='/Script/UMG.ScaleBox' then
+        assert(name=='GG_TitleFit' or name=='GG_ValuesFit')
+        if name=='GG_TitleFit' then titleBoxes=titleBoxes+1 end
+        local box=panel(nil,path,name)
         box.SetStretch=function(self,v) self.stretch=v end
         box.SetStretchDirection=function(self,v) self.direction=v end
         return box
     end
+    if name=='GG_ValuesBox' then assert(path=='/Script/UMG.SizeBox');return panel(nil,path,name) end
+    if name=='GG_Stack' then assert(path=='/Script/UMG.VerticalBox');stacks=stacks+1;return panel(nil,path,name) end
+    if name=='GG_Values' then assert(path=='/Script/UMG.HorizontalBox');return panel(nil,path,name) end
+    if name:match('^GG_RewardRow%d$') then
+        assert(path=='/Script/UMG.HorizontalBox');grids=grids+1
+        local box=panel(nil,path,name);box.onAdd=onAdd;return box
+    end
+    if name:match('^GG_RewardGap%d$') then
+        assert(path=='/Script/UMG.Spacer')
+        return widget({GetFullName=function() return 'Tree.'..name end,class=path,
+            GetDesiredSize=function() return {X=0,Y=0} end})
+    end
     assert(name:match('GG_Text_Num_'))
     constructed=constructed+1
-    if class.path=='/Script/UMG.HorizontalBox' then return panel() end
-    if class.path=='/Script/UMG.Spacer' then
+    if path=='/Script/UMG.HorizontalBox' then return panel() end
+    if path=='/Script/UMG.Spacer' then
         return widget({size={X=0,Y=0},SetSize=function(self,v) self.size=v end,
             GetDesiredSize=function(self) return self.size end})
     end
-    assert(class.path=='/Script/UMG.TextBlock');return label()
+    assert(path=='/Script/UMG.TextBlock');return label()
 end
 RegisterHook=function(_,fn) assert(not hook,'duplicate Construct hook');hook=fn end
 FText=function(v) return v end
@@ -159,7 +203,25 @@ local Texts=dofile(root..'src/texts.lua')
 local language='en'
 E.texts=function() return Texts.get(language) end
 local UI=dofile(root..'src/ui.lua')(E,Runtime)
-local function current() return parent.children[3] end
+-- Reward rows in grid order (native, ours shown, then ours parked); fillers are skipped.
+local function gridRows()
+    local list={}
+    for _,box in ipairs(parent.children) do
+        for _,child in ipairs(box.children) do if child.Text_Efefct then list[#list+1]=child end end
+    end
+    return list
+end
+local function current() return gridRows()[3] end -- the range row, first of ours
+local function rowTitled(title)
+    -- The newest match.
+    local list=gridRows()
+    for i=#list,1,-1 do if list[i].Text_Efefct.value==title then return list[i] end end
+end
+local function shownCount()
+    local count=0
+    for _,reward in ipairs(gridRows()) do if reward.visibility~=1 then count=count+1 end end
+    return count
+end
 local function unit(w,field) return w[field]:GetParent():GetChildAt(2) end
 local function note(w,field) return w[field]:GetParent():GetChildAt(3) end
 local function assertTextAlignment(w)
@@ -198,12 +260,13 @@ end
 -- Reuse the native-widget doubles for cross-module scenarios without executing
 -- this suite or replacing the production painter with a stub.
 if ...=='fixture' then
-    return {env=E,runtime=Runtime,ui=UI,screen=screen,model=model,parent=parent,
+    return {env=E,runtime=Runtime,ui=UI,screen=screen,model=model,parent=parent,rows=gridRows,
         reconstruct=reconstruct,setLanguage=function(value) language=value end,
         counters=function() return created,writes,prepasses end}
 end
 UI.refresh()
-assert(created==1 and #parent.children==3 and constructed==8, 'exactly one row and two balanced number/unit/metre groups')
+assert(created==1 and #gridRows()==3 and constructed==8, 'exactly one row and two balanced number/unit/metre groups')
+assert(#parent.children==3 and grids==3 and stacks==3,'three grid boxes in the game box; native and range rows restyled once each')
 local w=current()
 assert(w.Text_Efefct.value=='Base Range Bonus' and w.Image_Icon.texture==texture)
 assert(w.Text_Num_Pre.value=='45' and w.Text_Num_Aft.value=='50')
@@ -227,54 +290,65 @@ for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
 end
 assertCentred(w)
 assertTextAlignment(w)
--- A long title must not steal width from the numeric columns. Model the
--- native horizontal box allocation: Auto children keep desired width, Fill
--- children share the remaining space, clamped at zero. Physical DPI scale
--- does not change that allocation; changing available logical width does.
-local function arrange(row,width,dpi)
-    local fixed,fill=0,0
-    for _,child in ipairs(row.content.children) do
-        local slot=child.Slot
-        fixed=fixed+slot.Padding.Left+slot.Padding.Right
-        if slot.Size.SizeRule==1 then fill=fill+slot.Size.Value
-        else fixed=fixed+child:GetDesiredSize().X end
+-- Every row is a cell of a two-column grid: icon and title on one line, the values (current, arrow,
+-- next) on the line below. A long title must not push into the values, and the values line scales
+-- down, never up, inside the half width. Model the native allocation: Auto children keep their
+-- desired width, Fill children share the rest, clamped at zero. DPI does not change the allocation.
+local cellGapUnits=2
+local function stackOf(reward) return reward.Image_Arrow:GetParent():GetParent():GetParent():GetParent() end
+local function arrowLeft(reward)
+    local values=reward.Image_Arrow:GetParent()
+    local x=0
+    for _,child in ipairs(values.children) do
+        x=x+child.Slot.Padding.Left
+        if child==reward.Image_Arrow then return x end
+        x=x+child:GetDesiredSize().X+child.Slot.Padding.Right
     end
-    local remaining=math.max(0,width-fixed)
-    local x,positions=0,{}
-    for _,child in ipairs(row.content.children) do
-        local slot=child.Slot
-        x=x+slot.Padding.Left
-        local space=slot.Size.SizeRule==1 and remaining*slot.Size.Value/fill or child:GetDesiredSize().X
-        positions[child]={left=x*dpi,width=space*dpi,centre=(x+space/2)*dpi}
-        x=x+space+slot.Padding.Right
-    end
-    return positions,x*dpi
 end
 local function assertRewardLayout(rows,width,dpi)
     local expected
     for _,reward in ipairs(rows) do
-        local placed,right=arrange(reward,width,dpi)
-        local arrow=placed[reward.Image_Arrow].centre
-        if expected then assert(math.abs(arrow-expected)<0.001,'a long title must not shift its arrow right') end
+        local stack=stackOf(reward)
+        local line,box=stack.children[1],stack.children[2]
+        assert(stack.class=='/Script/UMG.VerticalBox' and #stack.children==2 and line==reward.Text_Efefct:GetParent():GetParent()
+            and box.class=='/Script/UMG.SizeBox','title line above the values line')
+        assert(stack.parent==reward.canvas and stack.Slot.autoSize and stack.Slot.offsets.Left==12 and stack.Slot.offsets.Right==12
+            and stack.Slot.anchors.Maximum.X==1 and stack.Slot.alignment.Y==0.5,'the stack replaces the native line on the canvas')
+        local usable=(width/2-2*cellGapUnits-24)
+        -- Title line: icon (24 + 12), then the fitted title takes the remaining Fill space.
+        local titleFit=reward.Text_Efefct:GetParent()
+        assert(titleFit.class=='/Script/UMG.ScaleBox' and titleFit.stretch==2 and titleFit.direction==1,'titles fit proportionally, shrinking only')
+        assert(reward.Text_Efefct.Slot.horizontal==1 and reward.Text_Efefct.Slot.vertical==2,'titles stay left aligned and vertically centred')
+        assert(titleFit.Slot.Size.SizeRule==1 and line.children[#line.children]==titleFit and #line.children==2,'the spacer is gone; the title owns the line')
+        local area=usable-line.children[1]:GetDesiredSize().X-line.children[1].Slot.Padding.Right
+        local natural=reward.Text_Efefct:GetDesiredSize().X
+        local factor=math.min(1,area/natural)
+        assert(area>0 and natural*factor<=area+0.001,'the complete title fits beside its icon')
+        assert(reward.Text_Efefct.Font.Size==20,'fitting leaves the native font unchanged')
+        -- Values line: current, arrow, next at their native padding, scaled to the cell.
+        local values=reward.Image_Arrow:GetParent()
+        local fit=values:GetParent()
+        assert(fit.class=='/Script/UMG.ScaleBox' and fit.stretch==2 and fit.direction==1 and fit:GetParent()==box,'values scale down only')
+        assert(#values.children==3 and values.children[2]==reward.Image_Arrow and values.children[1].Slot.Padding.Top==1
+            and values.children[3].Slot.Padding.Top==1,'native number slot padding survives the move')
+        local valuesWidth=values:GetDesiredSize().X
+        local scale=math.min(1,usable/valuesWidth,box.HeightOverride/values:GetDesiredSize().Y)
+        assert(valuesWidth*scale<=usable+0.001 and values:GetDesiredSize().Y*scale<=box.HeightOverride+0.001,'values never overflow their cell')
+        assert(scale>=0.5,'values stay readable: '..scale)
+        -- The line heights add up to the row's own height, which the section arithmetic reads.
+        assert(stack:GetDesiredSize().Y==line:GetDesiredSize().Y+box.HeightOverride and reward:GetDesiredSize().Y==stack:GetDesiredSize().Y)
+        -- Shared value-column widths line the arrows up from row to row.
+        local arrow=arrowLeft(reward)*dpi
+        if expected then assert(math.abs(arrow-expected)<0.001,'arrows share one column offset') end
         expected=expected or arrow
-        assert(right<=width*dpi+0.001,'all rewards stay within the row width')
-        local title=reward.Text_Efefct
-        local box=title:GetParent()
-        local area=placed[title] or placed[box]
-        local natural=title:GetDesiredSize().X*dpi
-        local factor=1
-        if box.class=='/Script/UMG.ScaleBox' then
-            assert(box.stretch==2 and box.direction==1,'titles fit proportionally, shrinking only')
-            assert(title.Slot.horizontal==1 and title.Slot.vertical==2,'titles stay left aligned and vertically centred')
-            factor=math.min(1,area.width/natural)
-        end
-        assert(area.left+natural*factor<=placed[reward.content.children[#reward.content.children-2]].left+0.001,
-            'the complete title fits before the value columns')
-        assert(title.Font.Size==20,'fitting leaves the native font unchanged')
-        assert(reward.content.children[#reward.content.children-2].Slot.Padding.Top==1,
-            'fitting preserves native numeric slot padding')
     end
 end
+-- Section arithmetic of the model: native 3-row room 108, title (20) and 4th task slot (92) bound
+-- the rise, the values line takes what three grid rows leave.
+local lineHeight,naturalValues,titleHeight=24,32,20
+local maxExtra=148-(92+4+4+titleHeight)
+local valuesHeight=math.max(12,math.min(naturalValues,math.floor((108+maxExtra)/3)-2-lineHeight))
+local function expectedExtra(count) return math.max(0,math.min(math.ceil(count/2)*(lineHeight+valuesHeight+2)-108,maxExtra)) end
 nativePal.Text_Efefct:SetText('Nombre max de Pals actifs à la base')
 nativeBase.Text_Efefct:SetText('Nombre de bases pouvant être construites')
 for _,width in ipairs({520,588,632}) do
@@ -382,14 +456,14 @@ snapshot.atMaximum=true
 UI.refresh();assert(w.SizeBox_Aft.visibility==2)
 w:RemoveFromParent()
 UI.refresh()
-assert(created==2 and #parent.children==3 and current().Text_Efefct.value=='Base Range Bonus', 'rebuild only a missing mod row')
+assert(created==2 and #gridRows()==3 and current().Text_Efefct.value=='Base Range Bonus', 'rebuild only a missing mod row')
 snapshot.atMaximum=false;snapshot.chestCurrent=9;snapshot.chestNext=10
 UI.refresh()
-local chest=parent.children[4]
+local chest=gridRows()[4]
 assert(created==3 and constructed==16 and chest.Text_Efefct.value=='Bonus Chest Slots')
 assert(chest.Text_Num_Pre.value=='9' and chest.Text_Num_Aft.value=='10')
 assert(rewardSection.Slot.position.Y+rewardSection.Slot.size.Y==300,'bottom separator stays fixed')
-assert(rewardSection.Slot.position.Y==112,'fourth row shifts the complete title/reward group by one native row')
+assert(rewardSection.Slot.position.Y==148,'four rows are two grid rows: no growth')
 assert(chest.Image_Icon.texture==texture and chest.SizeBox_Aft.WidthOverride==nativeBase.SizeBox_Aft.WidthOverride)
 for _,width in ipairs({520,588,632}) do
     for _,dpi in ipairs({2/3,1,4/3}) do
@@ -413,7 +487,7 @@ assert(retained.SizeBox_Aft.visibility==4 and rewardSection.Slot.position.Y==bef
 snapshot.previewPending=false;snapshot.currentPercent=150;snapshot.nextPercent=155;snapshot.radius=5250
 snapshot.chestCurrent=10;snapshot.chestNext=11
 UI.refresh()
-assert(current()==retained and chest==parent.children[4] and created==3,'upgrade reuses existing reward widgets')
+assert(current()==retained and chest==gridRows()[4] and created==3,'upgrade reuses existing reward widgets')
 assert(retained.Text_Num_Pre.value=='50' and retained.Text_Num_Aft.value=='55')
 assert(chest.Text_Num_Pre.value=='10' and chest.Text_Num_Aft.value=='11','both new rewards appear together')
 -- Slots are spread over the levels, so an upgrade can keep the same number.
@@ -449,12 +523,6 @@ UI.refresh()
 
 -- Row titles follow the game's language, also when it changes while the screen
 -- is open; the log keeps its English names.
-local function rowTitled(title)
-    -- The newest match: rows of a screen that went away stay in this mock's list.
-    for i=#parent.children,1,-1 do
-        if parent.children[i].Text_Efefct.value==title then return parent.children[i] end
-    end
-end
 local logged={}
 E.log=function(message) logged[#logged+1]=message end
 local rangeRow,chestRow=rowTitled('Base Range Bonus'),rowTitled('Bonus Chest Slots')
@@ -493,6 +561,7 @@ UI.refresh()
 local palbox=rowTitled(Texts.get(language).palboxRow)
 assert(palbox and palbox.Text_Num_Pre.value=='31' and palbox.Text_Num_Aft.value=='32')
 assert(rewardSection.Slot.position.Y+rewardSection.Slot.size.Y==300,'fifth row keeps the separator fixed')
+assert(rewardSection.Slot.position.Y==148-expectedExtra(5),'five rows are three grid rows: the section rises by the budgeted extra')
 for _,culture in ipairs({'en','fr','de','ja'}) do
     language=culture;UI.refresh()
     assert(palbox.Text_Efefct.value==Texts.get(culture).palboxRow)
@@ -518,7 +587,7 @@ bornChest:RemoveFromParent()
 snapshot.chestCurrent=nil;snapshot.chestNext=nil
 snapshot.palboxCurrent=1 -- another visible value changes in the same refresh
 UI.refresh()
-assert(rewardSection.Slot.position.Y==enabledY+36,'missing disabled row releases its height')
+assert(rewardSection.Slot.position.Y==148-expectedExtra(shownCount()),'missing disabled row releases its height')
 reconstruct(bornChest)
 assert(bornChest.Text_Efefct.value=='None','a detached disabled row loses ownership')
 local countBefore=created
@@ -564,9 +633,125 @@ assert(torch.visibility==4 and torch.Text_Num_Pre.value=='0%' and torch.Text_Num
 local torchY=rewardSection.Slot.position.Y
 torch:RemoveFromParent()
 snapshot.torchCurrent=nil;snapshot.torchNext=nil;UI.refresh()
-assert(rewardSection.Slot.position.Y==torchY+36,'a missing disabled torch row releases its height')
+assert(rewardSection.Slot.position.Y==148-expectedExtra(shownCount()),'a missing disabled torch row releases its height')
 reconstruct(torch)
 assert(torch.Text_Efefct.value=='None','a detached disabled torch row loses ownership')
 before=created;snapshot.torchCurrent=10;snapshot.torchNext=20;UI.refresh()
 assert(created==before+1 and rewardSection.Slot.position.Y==torchY,'reenabling reconstructs one torch row and restores the height')
 print('PASS: torch row percentages, plateau, maximum, localization, disable/enable and reconstruction')
+
+-- The grid: three GG boxes of two Fill cells in the game's box, order Pal | Bases, Range | Chest,
+-- Palbox | Torch; disabled rows reflow; the section never rises above the 4th task slot.
+local function setRows(range,chest,palbox,torchOn)
+    snapshot.atMaximum=false
+    snapshot.rangeEnabled=range
+    snapshot.chestCurrent=chest and 9 or nil;snapshot.chestNext=chest and 10 or nil
+    snapshot.palboxCurrent=palbox and 31 or nil;snapshot.palboxNext=palbox and 32 or nil
+    snapshot.torchCurrent=torchOn and 340 or nil;snapshot.torchNext=torchOn and 350 or nil
+    UI.refresh()
+end
+local taskBottom={}
+for tasks=0,4 do taskBottom[tasks]=-212+76*tasks end -- VerticalBox_1: 4 x 76 ends at +92
+local function assertSection(count)
+    local y=rewardSection.Slot.position.Y
+    assert(y+rewardSection.Slot.size.Y==300,'bottom stays at +300 with the separator and button')
+    assert(rowStack.Slot.size.Y==138+(148-y),'the inner box grows with the section')
+    assert(y==148-expectedExtra(count),'rise matches the budget for '..count..' rows')
+    for tasks=0,4 do
+        assert(y-4-titleHeight>=taskBottom[tasks],'title clears '..tasks..' tasks, top '..(y-4-titleHeight))
+    end
+    assert(y-4-titleHeight>=92+4,'the title keeps a margin below the 4th task slot')
+end
+local function titlesOf(list) local out={};for _,r in ipairs(list) do out[#out+1]=r.Text_Efefct.value end;return out end
+language='en';setRows(true,true,true,true)
+local all=gridRows()
+assert(#all==6 and all[1]==nativePal and all[2]==nativeBase,'natives come first')
+local en=Texts.get('en')
+assert(all[3].Text_Efefct.value==en.rangeRow and all[4].Text_Efefct.value==en.chestRow
+    and all[5].Text_Efefct.value==en.palboxRow and all[6].Text_Efefct.value==en.torchRow,'declared order')
+assert(#parent.children==3 and parent.children[1]:GetFullName()=='Tree.GG_RewardRow1'
+    and parent.children[3]:GetFullName()=='Tree.GG_RewardRow3','three GG rows in the game box')
+for index,box in ipairs(parent.children) do
+    assert(box.visibility==4 and parent.children[index].Slot.Padding.Bottom==2)
+    local cells={}
+    for _,child in ipairs(box.children) do
+        assert(child.Slot.Size.SizeRule==1 and child.Slot.Size.Value==1,'every cell is Fill 1')
+        if child.Text_Efefct then cells[#cells+1]=child end
+    end
+    assert(#cells==2 and cells[1]==all[2*index-1] and cells[2]==all[2*index],'two cells per grid row, in order')
+    assert(box.children[3].visibility==1,'no filler is needed when both cells are used')
+end
+assertSection(6)
+for _,culture in ipairs({'en','fr','ja','de'}) do
+    language=culture;UI.refresh()
+    for _,width in ipairs({520,588,632}) do
+        for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(gridRows(),width,dpi) end
+    end
+end
+language='en';UI.refresh()
+-- Idle: no rebuild, repaint, measurement or move.
+local function shape()
+    local out={}
+    for _,box in ipairs(parent.children) do
+        local names={}
+        for _,child in ipairs(box.children) do names[#names+1]=child:GetFullName() end
+        out[#out+1]=box.visibility..':'..table.concat(names,',')
+    end
+    return table.concat(out,'|')
+end
+local before,steadyWrites,steadyPrepasses,steadyStacks,steadyTitles=shape(),writes,prepasses,stacks,titleBoxes
+local steadyCreated,steadyGrids=created,grids
+for i=1,25 do UI.refresh() end
+assert(shape()==before and writes==steadyWrites and prepasses==steadyPrepasses and stacks==steadyStacks
+    and titleBoxes==steadyTitles and created==steadyCreated and grids==steadyGrids,'idle refresh is a no-op')
+-- A rebuilt row keeps its cell and its restyle.
+for _,reward in ipairs(gridRows()) do reconstruct(reward) end
+assert(shape()==before and stacks==steadyStacks,'Construct repairs leave the cells where they are')
+UI.refresh()
+assert(shape()==before,'repainting after Construct does not move cells')
+-- Disabled rows reflow: 0..4 of ours enabled, every subset size, no holes.
+local subsets={{false,false,false,false},{true,false,false,false},{false,false,true,false},{false,true,true,false},
+    {true,true,true,false},{true,true,false,true},{false,true,true,true},{true,true,true,true}}
+for _,subset in ipairs(subsets) do
+    setRows(subset[1],subset[2],subset[3],subset[4])
+    local count=2
+    for _,on in ipairs(subset) do if on then count=count+1 end end
+    local rows=gridRows()
+    local live={}
+    for _,reward in ipairs(rows) do if reward.visibility~=1 then live[#live+1]=reward end end
+    assert(#live==count and rows[1]==nativePal and rows[2]==nativeBase,'natives plus the enabled rows are shown')
+    for place,reward in ipairs(live) do assert(rows[place]==reward,'shown rows come first: no hole') end
+    for index,box in ipairs(parent.children) do
+        local first=2*index-1
+        local used=math.max(0,math.min(2,count-first+1))
+        assert((box.visibility==4)==(used>0),'an empty grid row collapses')
+        if used>0 then
+            for slot=1,used do assert(box.children[slot]==live[first+slot-1],'cells fill left to right') end
+            local gap=box.children[used+1]
+            assert(gap:GetFullName()=='Tree.GG_RewardGap'..index and gap.visibility==(used==1 and 2 or 1),
+                'an odd last row keeps half width beside a filler')
+        end
+    end
+    assertSection(count)
+    for _,width in ipairs({520,588,632}) do assertRewardLayout(live,width,1) end
+end
+-- Nothing of ours enabled (or reset to vanilla): natives alone, two cells of the first row.
+setRows(false,false,false,false)
+assert(rewardSection.Slot.position.Y==148 and rewardSection.Slot.size.Y==152 and rowStack.Slot.size.Y==138,'native section geometry')
+for _,reward in ipairs(gridRows()) do
+    if reward~=nativePal and reward~=nativeBase then assert(reward.visibility==1,'our rows are collapsed') end
+end
+assert(parent.children[2].visibility==1 and parent.children[3].visibility==1,'unused grid rows take no room')
+-- A zero measurement is never committed: nothing moves until the line can be measured.
+setRows(false,false,false,false)
+local anyLine=stackOf(nativePal).children[1]
+local real=anyLine.GetDesiredSize
+anyLine.GetDesiredSize=function() return {X=0,Y=0} end
+local heightBefore=stackOf(nativePal).children[2].HeightOverride
+setRows(true,true,true,true)
+assert(rewardSection.Slot.position.Y==148 and stackOf(nativePal).children[2].HeightOverride==heightBefore,
+    'an unmeasurable line leaves the section and values height untouched')
+anyLine.GetDesiredSize=real
+snapshot.chestCurrent=10;snapshot.chestNext=11;UI.refresh()
+assertSection(6)
+print('PASS: 2 x 3 grid in declared order, reflow of 2..6 rows, section clears 0..4 tasks, three widths x three DPI x en/fr/ja/de, idle and Construct leave cells, no zero commit')

@@ -126,7 +126,7 @@ end
 local fields={'level','radius','location','scale'}
 local function complete(packet) for _,field in ipairs(fields) do deliver(packet,field) end end
 local function row(key)
-    for _,value in ipairs(fixture.parent.children) do
+    for _,value in ipairs(fixture.rows()) do
         if value.Text_Efefct.value==E.texts()[key] then return value end
     end
     error('Missing reward '..key)
