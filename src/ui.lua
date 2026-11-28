@@ -23,7 +23,12 @@ return function(E, Runtime)
     local function gain(value) return string.format('%.0f', value - 100) end
     local valueGutter = 4 -- clearance between a value and the chevrons
     -- Grid geometry, in the reward canvas' units (the same frame as the 4-task list above it).
-    local rowGap, cellGap = 4, 2 -- below each grid row (native pitch 32 + 4), and around each cell
+    local rowGap, columnGap = 6, 12 -- below each grid row (the native pitch is 32 + 4), and between the two columns
+    -- The whole reward section is wider than the game's 656, into the margin of the panel behind it (about
+    -- 758 units wide, measured on a capture): 728 leaves 15 units of panel on each side. The section's slot is
+    -- anchored at the centre with alignment 0.5 (CanvasPanelSlot_7 of WBP_IngameMenu_Mission), so a larger
+    -- size stays centred; the title, the LineU/LineD separators and the grid stack stretch with it.
+    local rewardWidth = 728
     local rowInset = 24 -- the native line sits 12 in from each side of its cell
     local titleGap = 12 -- fixed clearance between a title and its values
     local titleScaleMin = 0.25 -- the one title scale never goes below this, whatever the language
@@ -211,7 +216,7 @@ return function(E, Runtime)
             end
         end
         local function sized(size) return size and size.Y>0 and size.Y<math.huge end
-        local frame = section.Slot:GetSize().X
+        local frame = rewardWidth
         local line, icon, cells = 0, 0, {}
         for _, row in ipairs(shown) do
             local part = parts(row)
@@ -240,7 +245,7 @@ return function(E, Runtime)
         -- icon and the values, with a fixed gap, never above 1. Every title takes it, so the sizes agree.
         -- A title that cannot be measured sets no limit; without value widths the scale is left as it was.
         if valueWidth then
-            local room = frame / 2 - 2 * cellGap - rowInset - icon
+            local room = (frame - columnGap) / 2 - rowInset - icon
             local scale = 1
             for _, cell in ipairs(cells) do
                 if cell.title > 0 and cell.title < math.huge then
@@ -265,12 +270,13 @@ return function(E, Runtime)
         -- The bottom-anchored separator and button stay put as the section grows upward.
         local y = grid.position.Y - extra
         if section.Slot:GetPosition().Y ~= y then section.Slot:SetPosition({X=grid.position.X,Y=y}) end
-        if section.Slot:GetSize().Y ~= grid.size.Y + extra then section.Slot:SetSize({X=frame,Y=grid.size.Y + extra}) end
+        local have = section.Slot:GetSize()
+        if have.X ~= frame or have.Y ~= grid.size.Y + extra then section.Slot:SetSize({X=frame,Y=grid.size.Y + extra}) end
         -- The grid takes the section's full width, the separator's, centred by its own slot anchor.
         if grid.inner then
             local want = {X=frame, Y=grid.inner.Y + extra}
-            local have = inner.Slot:GetSize()
-            if have.X ~= want.X or have.Y ~= want.Y then inner.Slot:SetSize(want) end
+            local innerHave = inner.Slot:GetSize()
+            if innerHave.X ~= want.X or innerHave.Y ~= want.Y then inner.Slot:SetSize(want) end
         end
         grid.frame = frame
         return true
@@ -296,21 +302,22 @@ return function(E, Runtime)
                 for index = 0, box:GetChildrenCount() - 1 do children[#children+1] = box:GetChildAt(index) end
                 for _, child in ipairs(children) do child:RemoveFromParent() end
             end
-            local function cell(box, widget)
+            -- Half the column gap on the inner side of each cell; the outer sides meet the separators.
+            local function cell(box, widget, column)
                 local slot = box:AddChildToHorizontalBox(widget)
                 slot:SetSize({Value=1,SizeRule=1})
-                slot:SetPadding({Left=cellGap,Top=0,Right=cellGap,Bottom=0})
+                slot:SetPadding({Left=column == 1 and 0 or columnGap / 2,Top=0,Right=column == 1 and columnGap / 2 or 0,Bottom=0})
                 slot:SetHorizontalAlignment(0)
                 slot:SetVerticalAlignment(0)
             end
             for index, box in ipairs(grid.boxes) do
                 local first = 2 * index - 1
                 local count = math.max(0, math.min(2, #shown - first + 1))
-                for place = first, first + count - 1 do cell(box, shown[place]) end
+                for place = first, first + count - 1 do cell(box, shown[place], place - first + 1) end
                 -- An odd last row keeps its half width next to an invisible filler.
-                cell(box, grid.gaps[index])
+                cell(box, grid.gaps[index], 2)
                 grid.gaps[index]:SetVisibility(count == 1 and Hidden or Collapsed)
-                if index == #grid.boxes then for _, row in ipairs(parked) do cell(box, row) end end
+                if index == #grid.boxes then for _, row in ipairs(parked) do cell(box, row, 2) end end
                 box:SetVisibility(count > 0 and SelfHitTestInvisible or Collapsed)
             end
             grid.layout = layout
@@ -411,10 +418,9 @@ return function(E, Runtime)
         for _, native in ipairs({screen.WBP_IngameMenu_MissionLevelEffect, example}) do
             if E.valid(native) then restyle(native) end
         end
-        if not adopted then
-            for _, box in ipairs(grid.boxes) do
-                vertical:AddChildToVerticalBox(box):SetPadding({Left=0,Top=0,Right=0,Bottom=rowGap})
-            end
+        for _, box in ipairs(grid.boxes) do
+            if not adopted then vertical:AddChildToVerticalBox(box):SetPadding({Left=0,Top=0,Right=0,Bottom=rowGap})
+            elseif box.Slot.Padding.Bottom ~= rowGap then box.Slot:SetPadding({Left=0,Top=0,Right=0,Bottom=rowGap}) end
         end
         return grid
     end
@@ -509,6 +515,9 @@ return function(E, Runtime)
                 needsLayout=true
             end
         end
+        -- The game's own titles follow its language too: the one title scale is fitted again when they change.
+        local nativeTitles=rows.pal.Text_Efefct:GetText():ToString()..'|'..rows.base.Text_Efefct:GetText():ToString()
+        if grid.nativeTitles~=nativeTitles then needsLayout=true end
         if needsLayout then
             local shown=arrange(grid,rows,enabled)
             screen:ForceLayoutPrepass()
@@ -516,6 +525,7 @@ return function(E, Runtime)
             local measured,valueWidth=fitValues(shown,state)
             local fitted=fitHeight(screen,grid,shown,grid.taskBound,valueWidth)
             if measured and fitted then
+                grid.nativeTitles=nativeTitles
                 for name,signature in pairs(signatures) do lastWritten[name]=signature end
             end
         end

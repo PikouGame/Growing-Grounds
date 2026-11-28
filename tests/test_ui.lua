@@ -277,7 +277,7 @@ assertCentred(w)
 -- (current, arrow, next) at the right edge. When both do not fit, the title and the values share the room in
 -- proportion to their natural widths and scale by the same ratio. Model the native allocation: Auto children keep their desired
 -- width, Fill children share the rest, clamped at zero. DPI does not change the allocation.
-local cellGapUnits,titleFloor,rowHeight=2,72,32
+local columnGapUnits,rowGapUnits,sectionWidth,rowHeight=12,6,728,32
 local function lineOf(reward) return reward.Text_Efefct:GetParent():GetParent() end
 local function arrowLeft(reward)
     local values=reward.Image_Arrow:GetParent()
@@ -288,9 +288,11 @@ local function arrowLeft(reward)
         x=x+child:GetDesiredSize().X+child.Slot.Padding.Right
     end
 end
--- The width the section is given, as the game's canvas slot reports it; the grid follows it.
-local function setFrame(width)
-    if rewardSection.Slot.size.X~=width then rewardSection.Slot.size.X=width;UI.refresh() end
+-- The section is widened from the game's 656 to 728 (the panel behind it is about 758 wide), centred by the
+-- slot's own anchor and alignment 0.5: the width changes, the X position does not.
+local function assertSectionWidth(width)
+    assert(rewardSection.Slot.size.X==width and rewardSection.Slot.position.X==0 and rowStack.Slot.size.X==width,
+        'the whole section is '..width..' wide, centred, and the grid stack stretches with it')
 end
 -- The one width of every value box: the widest natural current/next text shown, plus 4 on each side.
 local function expectedValueWidth()
@@ -317,7 +319,7 @@ local function expectedTitleScale(width)
         if reward.visibility~=1 then
             local line=lineOf(reward)
             local icon=line.children[1]
-            local room=width/2-2*cellGapUnits-24-(icon:GetDesiredSize().X+icon.Slot.Padding.Right)
+            local room=(width-columnGapUnits)/2-24-(icon:GetDesiredSize().X+icon.Slot.Padding.Right)
             local area=room-titleGapUnits-(2*sharedWidth+reward.Image_Arrow:GetDesiredSize().X)
             scale=math.min(scale,area/reward.Text_Efefct:GetDesiredSize().X)
         end
@@ -326,8 +328,7 @@ local function expectedTitleScale(width)
 end
 local worst={title=1,byWidth={}}
 local function assertRewardLayout(rows,width,dpi)
-    setFrame(width)
-    assert(rowStack.Slot.size.X==width,'the grid takes the full width of the section, centred by its own anchor')
+    assertSectionWidth(width)
     local sharedWidth,arrowAt,scaleAt=expectedValueWidth(),nil,expectedTitleScale(width)
     for _,reward in ipairs(rows) do
         local line=lineOf(reward)
@@ -336,7 +337,7 @@ local function assertRewardLayout(rows,width,dpi)
             and titleFit==reward.Text_Efefct:GetParent() and box.class=='/Script/UMG.SizeBox'
             and box:GetParent()==line,'one line: icon, title, values')
         assert(#reward.canvas.children==1,'no second line, no stack')
-        local usable=width/2-2*cellGapUnits-24
+        local usable=(width-columnGapUnits)/2-24
         -- Title: the fitted title takes the Fill space between the icon and the values.
         assert(titleFit.class=='/Script/UMG.ScaleBox' and titleFit.stretch==6,'titles take a user-specified scale')
         assert(math.abs(titleFit.UserSpecifiedScale-scaleAt)<0.0001,'every title takes the one scale of the grid: '..scaleAt)
@@ -373,6 +374,7 @@ local function assertRewardLayout(rows,width,dpi)
         arrowAt=arrowAt or arrow
     end
 end
+assertSectionWidth(sectionWidth) -- the first refresh widened the game's 656
 -- Section arithmetic of the model: the game's room for three rows is 108 (3 x (32 + 4)). A row of the native
 -- height needs no rise; a taller measured row may raise the section, never past the title clearing the last
 -- task row shown.
@@ -382,7 +384,7 @@ local function tasksBottom(n) return -212+76*n end
 local function modelOf(count,tasks,line)
     local maxExtra=math.max(0,148-(tasksBottom(tasks or taskCount)+4+4+titleHeight))
     local gridRows=math.max(1,math.ceil(count/2))
-    return {maxExtra=maxExtra,extra=math.max(0,math.min(gridRows*((line or math.max(naturalLine,nativePal.Image_Arrow.height or 0))+4)-108,maxExtra))}
+    return {maxExtra=maxExtra,extra=math.max(0,math.min(gridRows*((line or math.max(naturalLine,nativePal.Image_Arrow.height or 0))+6)-108,maxExtra))}
 end
 local function expectedExtra(count,tasks,line) return modelOf(count,tasks,line).extra end
 local function setTasks(n)
@@ -391,7 +393,8 @@ local function setTasks(n)
 end
 nativePal.Text_Efefct:SetText('Nombre max de Pals actifs à la base')
 nativeBase.Text_Efefct:SetText('Nombre de bases pouvant être construites')
-for _,width in ipairs({520,588,632,656}) do
+UI.refresh() -- the game's own titles are fitted too
+for _,width in ipairs({728}) do
     for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout({nativePal,nativeBase},width,dpi) end
 end
 local titleCount=titleBoxes
@@ -485,7 +488,7 @@ assert(chest.Text_Num_Pre.value=='9' and chest.Text_Num_Aft.value=='10')
 assert(rewardSection.Slot.position.Y+rewardSection.Slot.size.Y==300,'bottom separator stays fixed')
 assert(rewardSection.Slot.position.Y==148-expectedExtra(4),'four rows are two grid rows: native height, no rise')
 assert(chest.Image_Icon.texture==texture and chest.SizeBox_Aft.WidthOverride==nativeBase.SizeBox_Aft.WidthOverride)
-for _,width in ipairs({520,588,632,656}) do
+for _,width in ipairs({728}) do
     for _,dpi in ipairs({2/3,1,4/3}) do
         assertRewardLayout({nativePal,nativeBase,current(),chest},width,dpi)
     end
@@ -558,7 +561,7 @@ assert(rangeRow.Text_Efefct.value=='Bonus de rayon de la base' and chestRow.Text
     'a rebuilt row keeps the current language')
 language='ja';UI.refresh()
 assert(rangeRow.Text_Efefct.value==Texts.get('ja').rangeRow and chestRow.Text_Efefct.value==Texts.get('ja').chestRow)
-assertRewardLayout({nativePal,nativeBase,rangeRow,chestRow},588,2/3)
+assertRewardLayout({nativePal,nativeBase,rangeRow,chestRow},728,2/3)
 language='en';UI.refresh()
 assert(rangeRow.Text_Efefct.value=='Base Range Bonus' and chestRow.Text_Efefct.value=='Bonus Chest Slots')
 FindAllOf=function() return {} end
@@ -585,7 +588,7 @@ assert(rewardSection.Slot.position.Y==148-expectedExtra(5),'five rows are three 
 for _,culture in ipairs({'en','fr','de','ja'}) do
     language=culture;UI.refresh()
     assert(palbox.Text_Efefct.value==Texts.get(culture).palboxRow)
-    for _,width in ipairs({520,588,632,656}) do
+    for _,width in ipairs({728}) do
         for _,dpi in ipairs({2/3,1,4/3}) do
             assertRewardLayout({nativePal,nativeBase,born,bornChest,palbox},width,dpi)
         end
@@ -629,7 +632,7 @@ assert(torch.SizeBox_Aft.WidthOverride==nativeBase.SizeBox_Aft.WidthOverride,'to
 for _,culture in ipairs({'en','fr','de','ja'}) do
     language=culture;UI.refresh()
     assert(torch.Text_Efefct.value==Texts.get(culture).torchRow)
-    for _,width in ipairs({520,588,632,656}) do
+    for _,width in ipairs({728}) do
         for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout({nativePal,nativeBase,torch},width,dpi) end
     end
 end
@@ -688,19 +691,22 @@ assert(all[3].Text_Efefct.value==en.rangeRow and all[4].Text_Efefct.value==en.ch
 assert(#parent.children==3 and parent.children[1]:GetFullName()=='Tree.GG_RewardRow1'
     and parent.children[3]:GetFullName()=='Tree.GG_RewardRow3','three GG rows in the game box')
 for index,box in ipairs(parent.children) do
-    assert(box.visibility==4 and parent.children[index].Slot.Padding.Bottom==4,'rows are 32 high with 4 below: the native pitch of 36')
+    assert(box.visibility==4 and parent.children[index].Slot.Padding.Bottom==rowGapUnits,'rows are 32 high with 6 below')
     local cells={}
     for _,child in ipairs(box.children) do
         assert(child.Slot.Size.SizeRule==1 and child.Slot.Size.Value==1,'every cell is Fill 1')
         if child.Text_Efefct then cells[#cells+1]=child end
     end
+    assert(box.children[1].Slot.Padding.Left==0 and box.children[1].Slot.Padding.Right==columnGapUnits/2
+        and box.children[2].Slot.Padding.Left==columnGapUnits/2 and box.children[2].Slot.Padding.Right==0,
+        'a 12 gap between the columns, none at the outer edges')
     assert(#cells==2 and cells[1]==all[2*index-1] and cells[2]==all[2*index],'two cells per grid row, in order')
     assert(box.children[3].visibility==1,'no filler is needed when both cells are used')
 end
 assertSection(6)
 for _,culture in ipairs({'en','fr','ja','de'}) do
     language=culture;UI.refresh()
-    for _,width in ipairs({520,588,632,656}) do
+    for _,width in ipairs({728}) do
         for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(gridRows(),width,dpi) end
     end
 end
@@ -749,7 +755,7 @@ for _,subset in ipairs(subsets) do
         end
     end
     assertSection(count)
-    for _,width in ipairs({520,588,632,656}) do assertRewardLayout(live,width,1) end
+    for _,width in ipairs({728}) do assertRewardLayout(live,width,1) end
 end
 -- Nothing of ours enabled (or reset to vanilla): natives alone, two cells of the first row.
 setRows(false,false,false,false)
@@ -763,17 +769,15 @@ setRows(false,false,false,false)
 local anyLine=lineOf(nativePal)
 local real=anyLine.GetDesiredSize
 anyLine.GetDesiredSize=function() return {X=0,Y=0} end
-local frameBefore=rowStack.Slot.size.X
-rewardSection.Slot.size.X=frameBefore-40
+rewardSection.Slot.size.X=700 -- the game resets the section's width
 setRows(true,true,true,true)
-assert(rewardSection.Slot.position.Y==148 and rowStack.Slot.size.X==frameBefore,
+assert(rewardSection.Slot.position.Y==148 and rewardSection.Slot.size.X==700 and rowStack.Slot.size.X==728,
     'an unmeasurable line leaves the section and grid width untouched')
 anyLine.GetDesiredSize=real
 snapshot.chestCurrent=10;snapshot.chestNext=11;UI.refresh()
-assert(rowStack.Slot.size.X==frameBefore-40,'the width change is fitted once the line can be measured')
-setFrame(frameBefore)
+assertSectionWidth(sectionWidth)
 assertSection(6)
-print('PASS: 2 x 3 grid in declared order, reflow of 2..6 rows, section clears 0..4 tasks, three widths x three DPI x en/fr/ja/de, idle and Construct leave cells, no zero commit')
+print('PASS: 2 x 3 grid in declared order, reflow of 2..6 rows, section clears 0..4 tasks, one width x three DPI x en/fr/ja/de, idle and Construct leave cells, no zero commit')
 
 -- No metres anywhere in the grid: every value text of every shown row is a number or a percentage.
 setRows(true,true,true,true)
@@ -805,8 +809,9 @@ assert(englishScale==expectedTitleScale(sectionWidth) and germanScale<englishSca
 for _,reward in ipairs(gridRows()) do assert(lineOf(reward).children[2].UserSpecifiedScale==englishScale,'one scale for every title') end
 nativePal.Text_Efefct:SetText(frenchPal);nativeBase.Text_Efefct:SetText(frenchBase)
 UI.refresh()
--- Task rows. Cells have the native height, so three grid rows fit the game's own room: with 0..4 tasks
--- shown the section never rises. The clearance logic stays as a guard for a taller measured row.
+-- Task rows. Cells have the native height 32 and 6 below: three grid rows need 114, six more than the game's
+-- own room of 108, so the section rises 6 with 0..4 tasks shown (the clearance budget of four tasks is 28).
+-- The clearance logic stays as a guard for a taller measured row.
 local function tallRows(height) nativePal.Image_Arrow.height=height end
 local function assertNativeCells(rows)
     for _,reward in ipairs(rows) do
@@ -819,9 +824,9 @@ for tasks=0,4 do
     setTasks(tasks);UI.refresh()
     assert(shownCount()==6,'six rows shown')
     assertNativeCells(gridRows());assertSection(6)
-    assert(rewardSection.Slot.position.Y==148 and rewardSection.Slot.size.Y==152 and rowStack.Slot.size.Y==138,
-        tasks..' tasks: no upward growth, the section keeps its native top, six cells fit the native room')
-    for _,width in ipairs({520,588,632,656}) do
+    assert(expectedExtra(6,tasks)==6 and rewardSection.Slot.position.Y==142 and rewardSection.Slot.size.Y==158 and rowStack.Slot.size.Y==144,
+        tasks..' tasks: three grid rows of 38 raise the section by 6, well within the clearance')
+    for _,width in ipairs({728}) do
         for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(gridRows(),width,dpi) end
     end
 end
@@ -871,7 +876,7 @@ taskRows[1].height=90
 UI.refresh()
 local tallBound=-212+(90+4)+76*2
 local tallMax=math.max(0,148-(tallBound+4+4+titleHeight))
-assert(rewardSection.Slot.size.Y==152+math.max(0,math.min(3*(44+4)-108,tallMax)),'a measured taller row moves the bound')
+assert(rewardSection.Slot.size.Y==152+math.max(0,math.min(3*(44+6)-108,tallMax)),'a measured taller row moves the bound')
 assert(rewardSection.Slot.position.Y-8-titleHeight>=tallBound,'title clears a task row taller than 72')
 taskRows[1].height=72
 -- A row that cannot be read gives the native 4th-slot bound, so the section stays clear of every possible task.
@@ -917,8 +922,5 @@ tallRows(32)
 print('PASS: an adopted grid keeps the native baseline and returns to native, then fits again')
 -- With the test doubles' generous glyph widths (10 per character at size 20, the worst of en/fr/ja/de) the
 -- one title scale is set by the tightest cell; narrower frames shrink it more.
-io.write('title scale floor by width:');for _,width in ipairs({520,588,632,656}) do io.write(' ',width,'=',string.format('%.3f',worst.byWidth[width].title)) end;print()
-local floors={[656]=0.3,[632]=0.28,[588]=0.25,[520]=0.25}
-for width,floor in pairs(floors) do
-    assert(worst.byWidth[width].title>=floor,'titles stay readable at '..width)
-end
+io.write('title scale floor by width:');for _,width in ipairs({728}) do io.write(' ',width,'=',string.format('%.3f',worst.byWidth[width].title)) end;print()
+assert(worst.byWidth[728].title>=0.3,'titles stay readable at 728')
