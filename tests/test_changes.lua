@@ -79,6 +79,42 @@ assert(C.check() and not C.check(),'native readiness colors refresh without a le
 for _=1,1000 do assert(not C.check()) end
 assert(scans==2,'base/menu observers only use event-maintained sets')
 
+-- A Palbox taken in hand: its build state becomes Simulation without any base changing, and
+-- after the notification of its creation. The observer must not leave it to the slow loop.
+do
+    local SIMULATION,AVAILABLE=1,3
+    E.runtime.isPlacing=function(o) return E.valid(o) and o.CurrentState==SIMULATION end
+    local function palbox(name,state)
+        return {name=name,alive=true,CurrentState=state,HasAnyFlags=function() return false end,
+            GetFullName=function(s) return s.name end}
+    end
+    local home=palbox('World.Palbox',AVAILABLE)
+    live.BP_BuildObject_PalBoxV2_C={home}
+    E.objects.all('BP_BuildObject_PalBoxV2_C')
+    assert(not C.check(),'a placed Palbox is no reason to refresh')
+    local ghost=palbox('World.PalboxInHand',0)
+    hooks['/Game/Pal/Blueprint/MapObject/BuildObject/BP_BuildObject_PalBoxV2.BP_BuildObject_PalBoxV2_C'](ghost)
+    assert(not C.check(),'a Palbox still initialising is not in hand yet')
+    ghost.CurrentState=SIMULATION
+    assert(C.check() and not C.check(),'a Palbox taken in hand refreshes at once, whenever it was created')
+    for _=1,1000 do assert(not C.check()) end
+    ghost.CurrentState=0
+    assert(C.check() and not C.check(),'putting it away reconciles once')
+    ghost.CurrentState=SIMULATION
+    assert(C.check() and not C.check(),'the same Palbox taken again is seen again')
+    local second=palbox('World.PalboxInHand2',SIMULATION)
+    hooks['/Game/Pal/Blueprint/MapObject/BuildObject/BP_BuildObject_PalBoxV2.BP_BuildObject_PalBoxV2_C'](second)
+    assert(C.check() and not C.check(),'another Palbox in hand is a change')
+    ghost.alive=false;second.alive=false
+    assert(C.check() and not C.check(),'a placed or cancelled Palbox reconciles once')
+    home.CurrentState=2;assert(not C.check(),'other build states are not watched')
+    assert(scans==3,'the Palbox observer only uses its event-maintained set')
+    -- A runtime without the predicate (older module beside a newer observer) is left alone.
+    E.runtime.isPlacing=nil
+    ghost.alive=true
+    assert(not C.check())
+end
+
 -- Failed native registration keeps the slow fallback, never four scans/second.
 NotifyOnNewObject=function() error('unavailable') end
 local fallback=dofile(root..'src/objects.lua')(E);fallback.install()
@@ -103,4 +139,4 @@ nextWorld.GetRange=function() error('destroyed during check') end
 timer()
 nextWorld.GetRange=saved;nextWorld.radius=3675
 timer();assert(refreshes==2,'observer recovers after invalidation')
-print('PASS: prompt split replication, stable no-op checks, no global scans, fallback isolation, travel/deletion and native game-thread observation')
+print('PASS: prompt split replication, Palbox taken in hand, stable no-op checks, no global scans, fallback isolation, travel/deletion and native game-thread observation')

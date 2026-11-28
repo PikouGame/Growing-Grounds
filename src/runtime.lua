@@ -244,6 +244,7 @@ return function(E)
     -- EPalBuildObjectState.Simulation: the Palbox a player is placing, before a base exists for it.
     local SIMULATION = 1
     local placing = {}
+    function R.isPlacing(actor) return E.valid(actor) and actor.CurrentState == SIMULATION end
     -- The radius a new base of the local player's guild gets: it takes the guild's level at once.
     local function placementRadius(boxes, byId, context)
         local best
@@ -272,7 +273,7 @@ return function(E)
     function R.updatePlacing(boxes, byId, context)
         local inHand = {}
         for _, actor in ipairs(boxes) do
-            if E.valid(actor) and actor.CurrentState == SIMULATION then inHand[#inHand+1] = actor end
+            if R.isPlacing(actor) then inHand[#inHand+1] = actor end
         end
         -- Nobody is placing a Palbox, as always on a dedicated server: nothing else is read.
         if #inHand == 0 then placing = {}; return end

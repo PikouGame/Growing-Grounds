@@ -1,7 +1,7 @@
 -- Native level hooks can miss internal calls, and radius has no OnRep callback.
 -- Observe only the small event-maintained base set; never search the world here.
 return function(E)
-    local C,previous,visible={},{},{}
+    local C,previous,visible,inHand={},{},{},''
     local function positive(n) return type(n)=='number' and n==n and n>0 and n<math.huge end
     function C.check()
         local models=E.objects.tracked('PalBaseCampModel')
@@ -25,6 +25,16 @@ return function(E)
         end
         for name in pairs(previous) do if not current[name] then changed=true end end
         previous=current
+        -- A Palbox taken in hand changes build state without any base changing, and can do so
+        -- after the notification of its creation: its boundary must not wait five seconds.
+        local held=''
+        local isPlacing=E.runtime and E.runtime.isPlacing
+        if isPlacing then
+            for _,box in ipairs(E.objects.tracked('BP_BuildObject_PalBoxV2_C') or {}) do
+                if isPlacing(box) then held=held..box:GetFullName()..';' end
+            end
+        end
+        if held~=inHand then inHand=held;changed=true end
         -- A cached menu can reopen after replication completed while it was
         -- closed. Observe activation/readiness without repainting an idle menu.
         local screens={}
