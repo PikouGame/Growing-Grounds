@@ -28,6 +28,9 @@ return function(E, Runtime)
     -- Grid geometry, in the reward canvas' units (the same frame as the 4-task list above it).
     local rowGap, cellGap = 2, 2 -- between grid rows, and around each cell
     local taskBottom, taskClearance, titleLift, titleFallback = 92, 4, 4, 21 -- 4th task slot, margin, title offset, title height
+    -- The level-up screen's task rows: VerticalBox_1 stacks up to four from -212, each 72 high plus 4 padding.
+    local taskNames = {'WBP_IngameMenu_MissionList', 'WBP_IngameMenu_MissionList_1', 'WBP_IngameMenu_MissionList_2', 'WBP_IngameMenu_MissionList_3'}
+    local taskTop, taskRow, taskPadding = -212, 72, 4
     -- The reward section's native frame (CampInfo canvas: Top 148, 656 x 152; inner box 138 high).
     local nativeTop, nativeHeight, nativeInner = 148, 152, 138
     local nativeArea = 108 -- the game's room for rewards: three rows of 32 + 4
@@ -195,9 +198,29 @@ return function(E, Runtime)
         end
         return true
     end
+    -- Bottom of the last task row that takes room (visible or hidden, not collapsed), in the section's frame.
+    -- Rows are read from the widgets: their visibility and, when nonzero, their desired height; a zero
+    -- measurement is never used (the native 72 stands in). Any row that cannot be read gives the bound
+    -- of the native 4th slot, which is always safe.
+    local function taskBound(screen)
+        local bottom = taskTop
+        for _, name in ipairs(taskNames) do
+            local task = screen[name]
+            if not E.valid(task) then return taskBottom end
+            local ok, visibility = pcall(function() return task:GetVisibility() end)
+            if not ok or type(visibility) ~= 'number' then return taskBottom end
+            if visibility ~= Collapsed then
+                local height = taskRow
+                local measured, size = pcall(function() return task:GetDesiredSize() end)
+                if measured and type(size) == 'table' and type(size.Y) == 'number' and size.Y > 0 and size.Y < math.huge then height = size.Y end
+                bottom = bottom + height + taskPadding
+            end
+        end
+        return bottom
+    end
     -- Sizes the values line and the section for the rows in `shown` (two per grid row).
     -- Returns false until every needed size is measurable; nothing is written before.
-    local function fitHeight(screen, grid, shown)
+    local function fitHeight(screen, grid, shown, tasksBottom)
         local inner = grid.vertical:GetParent()
         if not E.valid(inner) then return true end
         local section = inner:GetParent()
@@ -231,15 +254,16 @@ return function(E, Runtime)
             local size = title:GetDesiredSize()
             if sized(size) then titleHeight = size.Y end
         end
-        -- The section may rise only until its title clears the 4th task slot: the
-        -- grid keeps the native 3-row room plus that much, and its values line gives
-        -- way (scales down) so that three grid rows always fit in it.
-        local maxExtra = math.max(0, grid.position.Y - (taskBottom + taskClearance + titleLift + titleHeight))
-        local values = math.max(valuesFloor, math.min(natural, math.floor((nativeArea + maxExtra) / 3) - rowGap - line))
+        -- The section may rise only until its title clears the last task row that is
+        -- shown: the grid keeps the native 3-row room plus that much, and its values line
+        -- gives way (scales down) only when the grid rows shown do not fit in it.
+        local maxExtra = math.max(0, grid.position.Y - (tasksBottom + taskClearance + titleLift + titleHeight))
+        local gridRows = math.max(1, math.ceil(#shown / 2))
+        local values = math.max(valuesFloor, math.min(natural, math.floor((nativeArea + maxExtra) / gridRows) - rowGap - line))
         for _, box in ipairs(cells) do
             if box.HeightOverride ~= values then box:SetHeightOverride(values) end
         end
-        local total = math.ceil(#shown / 2) * (line + values + rowGap)
+        local total = gridRows * (line + values + rowGap)
         local extra = math.max(0, math.min(total - nativeArea, maxExtra))
         -- The bottom-anchored separator and button stay put as the section grows upward.
         local y = grid.position.Y - extra
@@ -419,6 +443,9 @@ return function(E, Runtime)
         end
         local grid=columns[key]
         if not grid.layout then needsLayout=true end
+        -- The task list can change under the open screen (a level-up): fit again when its bottom moves.
+        local tasksBottom=taskBound(screen)
+        if grid.taskBound~=tasksBottom then needsLayout=true end
         local texts=E.texts()
         state.canLevelup=screen.CanLevelup
         local rows,signatures={pal=screen.WBP_IngameMenu_MissionLevelEffect,base=example},{}
@@ -481,7 +508,8 @@ return function(E, Runtime)
         if needsLayout then
             local shown=arrange(grid,rows,enabled)
             screen:ForceLayoutPrepass()
-            local fitted=fitHeight(screen,grid,shown)
+            grid.taskBound=taskBound(screen)
+            local fitted=fitHeight(screen,grid,shown,grid.taskBound)
             if fitColumns(screen,enabled.range and rows.range or nil,state,rows) and fitted then
                 for name,signature in pairs(signatures) do lastWritten[name]=signature end
             end

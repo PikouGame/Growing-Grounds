@@ -147,7 +147,14 @@ local nativePal,nativeBase=row('vanilla-pal'),row('vanilla-base')
 nativePal.attached,nativeBase.attached=true,true
 parent:AddChild(nativePal);parent:AddChild(nativeBase)
 local model=obj({IsAvailable=function() return true end})
-local screen=obj({CanLevelup=false,active=true,IsActivated=function(self) return self.active end,
+-- The four task rows of the level-up screen (VerticalBox_1): all visible unless a test says otherwise.
+local taskRows={}
+for i=1,4 do
+    taskRows[i]=widget({height=72,visibility=4,GetVisibility=function(self) return self.visibility end,
+        GetDesiredSize=function(self) return {X=588,Y=self.height} end})
+end
+local screen=obj({WBP_IngameMenu_MissionList=taskRows[1],WBP_IngameMenu_MissionList_1=taskRows[2],
+    WBP_IngameMenu_MissionList_2=taskRows[3],WBP_IngameMenu_MissionList_3=taskRows[4],CanLevelup=false,active=true,IsActivated=function(self) return self.active end,
     ForceLayoutPrepass=function() end,GetFullName=function() return 'screen' end,
     GetBaseCampModel=function() return model end,GetOwningPlayer=function() return obj({}) end,
     WidgetTree=obj({}),Text_CampLevelEffect=label(),
@@ -343,12 +350,23 @@ local function assertRewardLayout(rows,width,dpi)
         expected=expected or arrow
     end
 end
--- Section arithmetic of the model: native 3-row room 108, title (20) and 4th task slot (92) bound
--- the rise, the values line takes what three grid rows leave.
+-- Section arithmetic of the model: native 3-row room 108; the title (20) and the last shown task row bound
+-- the rise; the values line takes what the grid rows shown leave of it.
 local lineHeight,naturalValues,titleHeight=24,32,20
-local maxExtra=148-(92+4+4+titleHeight)
-local valuesHeight=math.max(12,math.min(naturalValues,math.floor((108+maxExtra)/3)-2-lineHeight))
-local function expectedExtra(count) return math.max(0,math.min(math.ceil(count/2)*(lineHeight+valuesHeight+2)-108,maxExtra)) end
+local taskCount=4 -- task rows shown on the fake screen
+local function tasksBottom(n) return -212+76*n end
+local function modelOf(count,tasks)
+    local maxExtra=math.max(0,148-(tasksBottom(tasks or taskCount)+4+4+titleHeight))
+    local gridRows=math.max(1,math.ceil(count/2))
+    local values=math.max(12,math.min(naturalValues,math.floor((108+maxExtra)/gridRows)-2-lineHeight))
+    return {maxExtra=maxExtra,values=values,
+        extra=math.max(0,math.min(gridRows*(lineHeight+values+2)-108,maxExtra))}
+end
+local function expectedExtra(count,tasks) return modelOf(count,tasks).extra end
+local function setTasks(n)
+    taskCount=n
+    for i,task in ipairs(taskRows) do task.visibility=i<=n and 4 or 1 end
+end
 nativePal.Text_Efefct:SetText('Nombre max de Pals actifs à la base')
 nativeBase.Text_Efefct:SetText('Nombre de bases pouvant être construites')
 for _,width in ipairs({520,588,632}) do
@@ -463,7 +481,7 @@ local chest=gridRows()[4]
 assert(created==3 and constructed==16 and chest.Text_Efefct.value=='Bonus Chest Slots')
 assert(chest.Text_Num_Pre.value=='9' and chest.Text_Num_Aft.value=='10')
 assert(rewardSection.Slot.position.Y+rewardSection.Slot.size.Y==300,'bottom separator stays fixed')
-assert(rewardSection.Slot.position.Y==148,'four rows are two grid rows: no growth')
+assert(rewardSection.Slot.position.Y==148-expectedExtra(4),'four rows are two grid rows: values at full size, rise within the budget')
 assert(chest.Image_Icon.texture==texture and chest.SizeBox_Aft.WidthOverride==nativeBase.SizeBox_Aft.WidthOverride)
 for _,width in ipairs({520,588,632}) do
     for _,dpi in ipairs({2/3,1,4/3}) do
@@ -650,17 +668,13 @@ local function setRows(range,chest,palbox,torchOn)
     snapshot.torchCurrent=torchOn and 340 or nil;snapshot.torchNext=torchOn and 350 or nil
     UI.refresh()
 end
-local taskBottom={}
-for tasks=0,4 do taskBottom[tasks]=-212+76*tasks end -- VerticalBox_1: 4 x 76 ends at +92
 local function assertSection(count)
     local y=rewardSection.Slot.position.Y
     assert(y+rewardSection.Slot.size.Y==300,'bottom stays at +300 with the separator and button')
     assert(rowStack.Slot.size.Y==138+(148-y),'the inner box grows with the section')
-    assert(y==148-expectedExtra(count),'rise matches the budget for '..count..' rows')
-    for tasks=0,4 do
-        assert(y-4-titleHeight>=taskBottom[tasks],'title clears '..tasks..' tasks, top '..(y-4-titleHeight))
-    end
-    assert(y-4-titleHeight>=92+4,'the title keeps a margin below the 4th task slot')
+    assert(y==148-expectedExtra(count),'rise matches the budget for '..count..' rows and '..taskCount..' tasks')
+    assert(y-4-titleHeight>=tasksBottom(taskCount),'title clears '..taskCount..' tasks, top '..(y-4-titleHeight))
+    if taskCount==4 then assert(y-4-titleHeight>=92+4,'the title keeps a margin below the 4th task slot') end
 end
 local function titlesOf(list) local out={};for _,r in ipairs(list) do out[#out+1]=r.Text_Efefct.value end;return out end
 language='en';setRows(true,true,true,true)
@@ -756,19 +770,100 @@ snapshot.chestCurrent=10;snapshot.chestNext=11;UI.refresh()
 assertSection(6)
 print('PASS: 2 x 3 grid in declared order, reflow of 2..6 rows, section clears 0..4 tasks, three widths x three DPI x en/fr/ja/de, idle and Construct leave cells, no zero commit')
 
--- A grid left in the tree by an earlier run is adopted; its section, already moved, still returns to native.
+-- Task rows: the section clears only the rows that are shown, measured from the widgets.
+local function assertFullValues(rows)
+    for _,reward in ipairs(rows) do
+        local box=stackOf(reward).children[2]
+        assert(reward.visibility==1 or box.HeightOverride>=reward.Image_Arrow:GetParent():GetDesiredSize().Y,
+            'values keep their native height: '..tostring(box.HeightOverride))
+    end
+end
+local function valuesHeight() return stackOf(nativePal).children[2].HeightOverride end
+snapshot.atMaximum=false
 setRows(true,true,true,true)
-assert(rewardSection.Slot.position.Y<148,'the section is risen when the script reloads')
-local gridsBefore=grids
+for tasks=0,4 do
+    setTasks(tasks);UI.refresh()
+    local count=shownCount()
+    assert(count==6,'six rows shown')
+    assertSection(count)
+    assert(valuesHeight()==modelOf(6).values,tasks..' tasks: values height '..valuesHeight())
+    if tasks<=3 then
+        assertFullValues(gridRows())
+        assert(valuesHeight()==naturalValues,'up to three tasks leave the values their full height')
+    else
+        assert(valuesHeight()<naturalValues and valuesHeight()>=12,'four tasks still give way, not below the floor')
+    end
+    for _,width in ipairs({520,588,632}) do
+        for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(gridRows(),width,dpi) end
+    end
+end
+-- Fewer grid rows leave more room: four shown rows at four tasks are at full size too.
+setTasks(4);setRows(true,true,false,false)
+assertSection(4);assertFullValues(gridRows())
+setRows(true,true,true,true)
+-- Levelling up changes the task count under the open screen: the next refresh refits, nothing else moved.
+setTasks(3);UI.refresh()
+local threeY=rewardSection.Slot.position.Y
+assert(threeY==148-expectedExtra(6,3) and valuesHeight()==naturalValues)
+setTasks(4);UI.refresh()
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6,4) and rewardSection.Slot.position.Y>threeY and valuesHeight()<naturalValues,
+    'a fourth task refits the section')
+setTasks(2);UI.refresh()
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6,2),'fewer tasks refit as well')
+-- A collapsed row in the middle takes no room: the bound is the sum of the rows that are there.
+taskRows[2].visibility=1;taskRows[4].visibility=1;taskRows[1].visibility=4;taskRows[3].visibility=4;taskCount=2
+UI.refresh();assertSection(6)
+-- Hidden rows keep their room; a measured height replaces 72, and a zero measurement is never used.
+taskRows[2].visibility=2;taskRows[4].visibility=1;taskCount=3
+UI.refresh();assertSection(6)
+taskRows[3].height=0;UI.refresh()
+assertSection(6)
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6,3),'a zero task height falls back to the native row height')
+taskRows[3].height=72
+taskRows[1].height=90
+UI.refresh()
+local tallBound=-212+(90+4)+76*2
+local tallMax=math.max(0,148-(tallBound+4+4+titleHeight))
+assert(rewardSection.Slot.size.Y==152+math.max(0,math.min(3*(lineHeight+valuesHeight()+2)-108,tallMax)),'a measured taller row moves the bound')
+assert(rewardSection.Slot.position.Y-8-titleHeight>=tallBound,'title clears a task row taller than 72')
+taskRows[1].height=72
+-- A row that cannot be read gives the native 4th-slot bound, so the section stays clear of every possible task.
+local saved=screen.WBP_IngameMenu_MissionList_2
+for _,broken in ipairs({'absent','unreadable'}) do
+    setTasks(1);UI.refresh()
+    assert(rewardSection.Slot.position.Y==148-expectedExtra(6,1),'one task, readable')
+    if broken=='absent' then screen.WBP_IngameMenu_MissionList_2=nil
+    else taskRows[3].GetVisibility=function() error('no property') end end
+    UI.refresh()
+    assert(rewardSection.Slot.position.Y==148-expectedExtra(6,4),broken..' task row: the 4th-slot bound applies')
+    assert(rewardSection.Slot.position.Y-4-titleHeight>=92+4)
+    screen.WBP_IngameMenu_MissionList_2=saved
+    taskRows[3].GetVisibility=function(self) return self.visibility end
+end
+-- Idle with a stable task list changes and measures nothing.
+setTasks(3);UI.refresh()
+local idleShape,idleWrites,idlePrepasses=shape(),writes,prepasses
+local idleY,idleH=rewardSection.Slot.position.Y,valuesHeight()
+for i=1,25 do UI.refresh() end
+assert(shape()==idleShape and writes==idleWrites and prepasses==idlePrepasses
+    and rewardSection.Slot.position.Y==idleY and valuesHeight()==idleH,'idle refresh with tasks is a no-op')
+print('PASS: section clears only the shown task rows (0..4, hidden, collapsed, tall, unreadable), values at full size up to three tasks, refit when the task count changes, idle no-op')
+
+-- A grid left in the tree by an earlier run is adopted; the section returns to its native frame.
 hook=nil
 UI=dofile(root..'src/ui.lua')(E,Runtime)
+setTasks(3)
+assert(rewardSection.Slot.position.Y<148,'the section is risen when the script reloads')
 UI.refresh()
-assert(grids==gridsBefore,'the grid is adopted, not duplicated')
-assert(rewardSection.Slot.position.Y==148-expectedExtra(6),'adopted: same fit as before the reload')
+assert(grids==3,'the grid is adopted, not duplicated')
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6,3),'adopted: same fit as before the reload')
 setRows(false,false,false,false)
 assert(rewardSection.Slot.position.Y==148 and rewardSection.Slot.size.Y==152 and rowStack.Slot.size.Y==138,
     'an adopted grid returns the section to the native frame')
 setRows(true,true,true,true)
-assert(rewardSection.Slot.position.Y==148-expectedExtra(6) and rowStack.Slot.size.Y==138+expectedExtra(6),
-    'and fits again from the same baseline')
+assert(rewardSection.Slot.position.Y==148-expectedExtra(6,3) and rewardSection.Slot.size.Y==152+expectedExtra(6,3)
+    and rowStack.Slot.size.Y==138+expectedExtra(6,3),'and fits again from the same baseline')
+local adoptedWrites,adoptedPrepasses=writes,prepasses
+for i=1,25 do UI.refresh() end
+assert(writes==adoptedWrites and prepasses==adoptedPrepasses,'idle after adoption is a no-op')
 print('PASS: an adopted grid keeps the native baseline and returns to native, then fits again')
