@@ -301,8 +301,8 @@ end
 assertCentred(w)
 assertTextAlignment(w)
 -- Every row is a cell of a two-column grid, one line: icon, then the title (Fill, shrinks), then the values
--- (current, arrow, next) at the right edge. The title shrinks first; the values scale down only when even a
--- minimal title (72) does not fit beside them. Model the native allocation: Auto children keep their desired
+-- (current, arrow, next) at the right edge. When both do not fit, the title and the values share the room in
+-- proportion to their natural widths and scale by the same ratio. Model the native allocation: Auto children keep their desired
 -- width, Fill children share the rest, clamped at zero. DPI does not change the allocation.
 local cellGapUnits,titleFloor,rowHeight=2,72,32
 local function lineOf(reward) return reward.Text_Efefct:GetParent():GetParent() end
@@ -349,11 +349,13 @@ local function assertRewardLayout(rows,width,dpi)
             and values.children[3].Slot.Padding.Top==1,'native number slot padding survives the move')
         local iconWidth=icon:GetDesiredSize().X+icon.Slot.Padding.Right
         local natural,given=values:GetDesiredSize().X,box:GetDesiredSize().X
-        assert(given==math.min(natural,math.max(1,math.floor(usable-iconWidth-titleFloor))),
-            'values keep their natural width unless a minimal title would not fit')
-        local area=usable-iconWidth-given
-        assert(area>=titleFloor-0.001 or given==1,'the title keeps at least its minimal room: '..area)
-        local titleScale=math.min(1,area/reward.Text_Efefct:GetDesiredSize().X)
+        local room,titleWide=usable-iconWidth,reward.Text_Efefct:GetDesiredSize().X
+        local share=natural+titleWide<=room and natural or math.max(1,math.floor(room*natural/(natural+titleWide)))
+        assert(given==math.min(natural,share),'title and values keep their natural widths, or share the room in proportion')
+        local area=room-given
+        local titleScale=math.min(1,area/titleWide)
+        assert(titleScale>=math.min(1,room/(natural+titleWide))-0.02 and math.min(1,given/natural)>=math.min(1,room/(natural+titleWide))-0.02,
+            'title and values scale by the same ratio')
         assert(reward.Text_Efefct:GetDesiredSize().X*titleScale<=area+0.001,'the title never overflows its room')
         assert(reward.Text_Efefct.Font.Size==20,'fitting leaves the native font unchanged')
         local valuesScale=math.min(1,given/natural)
@@ -902,7 +904,11 @@ for i=1,25 do UI.refresh() end
 assert(writes==adoptedWrites and prepasses==adoptedPrepasses,'idle after adoption is a no-op')
 tallRows(32)
 print('PASS: an adopted grid keeps the native baseline and returns to native, then fits again')
--- With the test doubles' generous glyph widths (10 per character at size 20), the range column's wide
--- values stay readable once the grid has the separator's width; narrower frames shrink them further.
-assert(worst.byWidth[656].values>=0.7 and worst.byWidth[632].values>=0.65 and worst.byWidth[588].values>=0.6 and worst.byWidth[520].values>=0.45,
-    'values scale stays readable at every width')
+-- With the test doubles' generous glyph widths (10 per character at size 20, the worst of en/fr/ja/de), the
+-- titles and the range column's wide values share the room and scale together; narrower frames shrink more.
+local floors={[656]=0.45,[632]=0.43,[588]=0.4,[520]=0.33}
+for width,floor in pairs(floors) do
+    local w=worst.byWidth[width]
+    assert(w.title>=floor and w.values>=floor and math.abs(w.title-w.values)<0.05,
+        'title and values both stay readable and shrink together at '..width)
+end

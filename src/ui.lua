@@ -251,7 +251,9 @@ return function(E, Runtime)
             if not (sized(lineSize) and sized(iconSize) and iconSize.X>0 and iconSize.X<math.huge) then return false end
             line = math.max(line, lineSize.Y)
             icon = math.max(icon, iconSize.X + first.Slot.Padding.Right)
-            cells[#cells+1] = part.box
+            -- The natural widths the cell would like: its title (never wrapped) and its values.
+            local titleWide, valuesWide = row.Text_Efefct:GetDesiredSize(), part.values:GetDesiredSize()
+            cells[#cells+1] = {box=part.box, title=type(titleWide)=='table' and titleWide.X or 0, values=type(valuesWide)=='table' and valuesWide.X or 0}
         end
         local title = screen.Text_CampLevelEffect
         local titleHeight = titleFallback
@@ -259,11 +261,16 @@ return function(E, Runtime)
             local size = title:GetDesiredSize()
             if sized(size) then titleHeight = size.Y end
         end
-        -- The title shrinks first. The values get what a cell leaves beside the icon and a minimal title,
-        -- and scale down only past that.
-        local valuesMax = math.max(1, math.floor(frame / 2 - 2 * cellGap - rowInset - icon - titleFloor))
-        for _, box in ipairs(cells) do
-            if box.MaxDesiredWidth ~= valuesMax then box:SetMaxDesiredWidth(valuesMax) end
+        -- What a cell leaves beside its icon is shared between the title and the values in proportion to
+        -- their natural widths, so both scale down by the same ratio (a cell that fits shrinks nothing).
+        -- A width that cannot be measured falls back to the minimal title: the values get the rest.
+        local room = frame / 2 - 2 * cellGap - rowInset - icon
+        for _, cell in ipairs(cells) do
+            local cap = math.max(1, math.floor(room - titleFloor))
+            if cell.title > 0 and cell.title < math.huge and cell.values > 0 and cell.values < math.huge then
+                cap = cell.title + cell.values <= room and math.max(1, math.floor(room)) or math.max(1, math.floor(room * cell.values / (cell.title + cell.values)))
+            end
+            if cell.box.MaxDesiredWidth ~= cap then cell.box:SetMaxDesiredWidth(cap) end
         end
         -- Rows keep the native height, three grid rows the game's own room. The section rises only
         -- as a guard (a taller measured row), and then only until its title clears the last task row shown.
