@@ -10,8 +10,8 @@ Recovery references (local Git)
 - codex/archive-automatic-backups at 0d2a249 preserves the exact complete source
   before removal, including BACKUPS.txt, src/backups.lua, backup-version.txt,
   tools/backup*.py, tools/save_backup.py and their tests.
-- codex/archive-automatic-backups-audited at 3660d43 preserves the completed
-  audit, including its backup refactors and tests before this removal.
+- Commit 3660d43, in the history of main, preserves the completed audit,
+  including its backup refactors and tests before this removal.
 - Published tag v0.2.0-beta remains unchanged. Historical release notes describe
   that original build; they are not current installation instructions.
 
