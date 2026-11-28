@@ -26,7 +26,9 @@ return function(E, Runtime)
     local metreScale = 0.45
     local valueGutter = 4 -- clearance between the annotation and native chevrons
     -- Grid geometry, in the reward canvas' units (the same frame as the 4-task list above it).
-    local rowGap, cellGap = 2, 2 -- between grid rows, and around each cell
+    local rowGap, cellGap = 4, 2 -- below each grid row (native pitch 32 + 4), and around each cell
+    local rowInset = 24 -- the native line sits 12 in from each side of its cell
+    local titleFloor = 72 -- narrowest the title may get before the values give way
     local taskBottom, taskClearance, titleLift, titleFallback = 92, 4, 4, 21 -- 4th task slot, margin, title offset, title height
     -- The level-up screen's task rows: VerticalBox_1 stacks up to four from -212, each 72 high plus 4 padding.
     local taskNames = {'WBP_IngameMenu_MissionList', 'WBP_IngameMenu_MissionList_1', 'WBP_IngameMenu_MissionList_2', 'WBP_IngameMenu_MissionList_3'}
@@ -34,7 +36,6 @@ return function(E, Runtime)
     -- The reward section's native frame (CampInfo canvas: Top 148, 656 x 152; inner box 138 high).
     local nativeTop, nativeHeight, nativeInner = 148, 152, 138
     local nativeArea = 108 -- the game's room for rewards: three rows of 32 + 4
-    local valuesFloor = 12 -- the values line never shrinks below this height
     local sizeBoxClass, canvasClass = '/Script/UMG.SizeBox', '/Script/UMG.CanvasPanel'
     -- The nearest widget of a class at or above a widget.
     local function climb(widget, class)
@@ -58,11 +59,11 @@ return function(E, Runtime)
     local function parts(row)
         local values = row.Image_Arrow:GetParent()
         local box = values:GetParent():GetParent()
-        return {line=box:GetParent():GetChildAt(0), values=values, box=box}
+        return {line=box:GetParent(), values=values, box=box}
     end
     -- Native row: CanvasPanel > HorizontalBox [icon, title, Fill spacer, current, arrow, next].
-    -- Restyled in place, once, to CanvasPanel > GG_Stack [ line [icon, title], values ]: the row
-    -- widget, its Base plate, SetEffectInfo and the game's own references stay valid.
+    -- Restyled in place, once, to the same line [icon, title (Fill), values (Auto, at the right edge)]:
+    -- the row widget, its Base plate, SetEffectInfo and the game's own references stay valid.
     local function restyle(row)
         local arrow, title = row.Image_Arrow, row.Text_Efefct
         if arrow:GetParent():GetFullName():find('GG_Values', 1, true) then return end
@@ -78,9 +79,8 @@ return function(E, Runtime)
             return widget
         end
         local titleFit, valuesFit = make('/Script/UMG.ScaleBox', 'GG_TitleFit'), make('/Script/UMG.ScaleBox', 'GG_ValuesFit')
-        local values, height, stack = make('/Script/UMG.HorizontalBox', 'GG_Values'),
-            make(sizeBoxClass, 'GG_ValuesBox'), make('/Script/UMG.VerticalBox', 'GG_Stack')
-        -- Values move to their own line with their native slots (padding, alignment).
+        local values, box = make('/Script/UMG.HorizontalBox', 'GG_Values'), make(sizeBoxClass, 'GG_ValuesBox')
+        -- Values keep their native slots (padding, alignment) in a group of their own.
         local moved = {}
         for _, child in ipairs({current, arrow, following}) do moved[#moved+1] = {child=child, state=slotState(child)} end
         for index = line:GetChildrenCount() - 1, 0, -1 do
@@ -89,7 +89,7 @@ return function(E, Runtime)
         end
         for _, item in ipairs(moved) do item.child:RemoveFromParent() end
         title:RemoveFromParent()
-        -- The title fits what is left of its line: shrink only, left aligned.
+        -- The title fits what the values leave of the line: shrink only, left aligned.
         titleFit:SetStretch(2) -- EStretch::ScaleToFit, preserving the aspect ratio.
         titleFit:SetStretchDirection(1) -- EStretchDirection::DownOnly.
         local titleSlot = titleFit:AddChild(title)
@@ -100,24 +100,20 @@ return function(E, Runtime)
         lineSlot:SetHorizontalAlignment(0)
         lineSlot:SetVerticalAlignment(Center)
         for _, item in ipairs(moved) do applySlot(values:AddChildToHorizontalBox(item.child), item.state) end
-        -- The values scale down, never up, to the height and width the cell leaves them.
+        -- The values scale down, never up, to the width their box is given (fitHeight caps it).
         valuesFit:SetStretch(2)
         valuesFit:SetStretchDirection(1)
         local fitSlot = valuesFit:AddChild(values)
         fitSlot:SetHorizontalAlignment(1)
         fitSlot:SetVerticalAlignment(Center)
-        local boxSlot = height:AddChild(valuesFit)
+        local boxSlot = box:AddChild(valuesFit)
         boxSlot:SetHorizontalAlignment(0)
         boxSlot:SetVerticalAlignment(Center)
-        line:RemoveFromParent()
-        stack:AddChildToVerticalBox(line):SetHorizontalAlignment(0)
-        stack:AddChildToVerticalBox(height):SetHorizontalAlignment(0)
-        -- Same canvas slot as the native line: full width less 12 each side, centred, auto height.
-        local cell = canvas:AddChildToCanvas(stack)
-        cell:SetAnchors({Minimum={X=0,Y=0.5},Maximum={X=1,Y=0.5}})
-        cell:SetAlignment({X=0,Y=0.5})
-        cell:SetOffsets({Left=12,Top=0,Right=12,Bottom=0})
-        cell:SetAutoSize(true)
+        -- Auto width, flush with the right edge of the cell.
+        local valuesSlot = line:AddChildToHorizontalBox(box)
+        valuesSlot:SetSize({Value=1,SizeRule=0})
+        valuesSlot:SetHorizontalAlignment(3) -- HAlign_Right
+        valuesSlot:SetVerticalAlignment(Center)
     end
     local function metres(cm)
         -- Round a positive radius to the nearest tenth, then omit a trailing .0.
@@ -158,39 +154,45 @@ return function(E, Runtime)
         if not color then suffix:SetRenderOpacity(main.RenderOpacity) end
         suffix:SetText(text(value))
     end
-    local function fitColumns(screen, row, state, rows)
+    -- Value-box widths, shared by the rows of a grid column (left cells, right cells) so their arrows
+    -- line up; `shown` is in grid order, so a row's column is its place's parity.
+    local function fitColumns(screen, row, state, shown)
         -- Balance BOTH suffixes with equal empty space on the left. Only the
         -- digits sit on the native value centre; '%' and metres extend right.
         -- Only changed presentation triggers measurement, never an idle tick.
         local grid = columns[screen:GetFullName()]
         -- Always start from the original native width, not our last enlarged
         -- width. Shorter annotations can then move the arrows back right.
-        local width = grid.minimum
+        local widths = {grid.minimum, grid.minimum}
         local measured = {}
-        for _, field in ipairs(row and {'Text_Num_Pre','Text_Num_Aft'} or {}) do
-            if field=='Text_Num_Pre' or (not state.atMaximum and state.nextPercent~=nil) then
-                local main = row[field]
-                local group = main:GetParent()
-                local number, percent, metres = main:GetDesiredSize(),
-                    group:GetChildAt(2):GetDesiredSize(), group:GetChildAt(3):GetDesiredSize()
-                for _, size in ipairs({number, percent, metres}) do
-                    -- A closed/unconstructed Slate tree can report zero even
-                    -- for nonempty text. Never commit those sizes or spacers.
-                    if not (size.X>0 and size.X<math.huge and size.Y>0 and size.Y<math.huge) then
-                        return false
+        for place, reward in ipairs(shown) do
+            if reward == row then
+                for _, field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
+                    if field=='Text_Num_Pre' or (not state.atMaximum and state.nextPercent~=nil) then
+                        local main = row[field]
+                        local group = main:GetParent()
+                        local number, percent, metres = main:GetDesiredSize(),
+                            group:GetChildAt(2):GetDesiredSize(), group:GetChildAt(3):GetDesiredSize()
+                        for _, size in ipairs({number, percent, metres}) do
+                            -- A closed/unconstructed Slate tree can report zero even
+                            -- for nonempty text. Never commit those sizes or spacers.
+                            if not (size.X>0 and size.X<math.huge and size.Y>0 and size.Y<math.huge) then
+                                return false
+                            end
+                        end
+                        local side = percent.X + metres.X + metreGap
+                        measured[#measured+1] = {group=group,side=side}
+                        local column = (place - 1) % 2 + 1
+                        widths[column] = math.max(widths[column], number.X + 2 * side + 2 * valueGutter)
                     end
                 end
-                local side = percent.X + metres.X + metreGap
-                measured[#measured+1] = {group=group,side=side}
-                width = math.max(width, number.X + 2 * side + 2 * valueGutter)
             end
         end
         -- Commit only after every displayed value is measurable. A bad next
         -- value must not alter the current value's already balanced spacer.
         for _, value in ipairs(measured) do value.group:GetChildAt(0):SetSize({X=value.side,Y=0}) end
-        width = math.ceil(width)
-        -- One width for every value column of every row: arrows line up down each grid column.
-        for _, reward in pairs(rows) do
+        for place, reward in ipairs(shown) do
+            local width = math.ceil(widths[(place - 1) % 2 + 1])
             for _, field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
                 local box = climb(reward[field], sizeBoxClass)
                 if box.WidthOverride ~= width then box:SetWidthOverride(width) end
@@ -218,7 +220,7 @@ return function(E, Runtime)
         end
         return bottom
     end
-    -- Sizes the values line and the section for the rows in `shown` (two per grid row).
+    -- Sizes the values and the section for the rows in `shown` (two per grid row).
     -- Returns false until every needed size is measurable; nothing is written before.
     local function fitHeight(screen, grid, shown, tasksBottom)
         local inner = grid.vertical:GetParent()
@@ -240,12 +242,15 @@ return function(E, Runtime)
             end
         end
         local function sized(size) return size and size.Y>0 and size.Y<math.huge end
-        local line, natural, cells = 0, 0, {}
+        local frame = inner.Slot:GetSize().X
+        local line, icon, cells = 0, 0, {}
         for _, row in ipairs(shown) do
             local part = parts(row)
-            local lineSize, valuesSize = part.line:GetDesiredSize(), part.values:GetDesiredSize()
-            if not (sized(lineSize) and sized(valuesSize)) then return false end
-            line, natural = math.max(line, lineSize.Y), math.max(natural, valuesSize.Y)
+            local lineSize, first = part.line:GetDesiredSize(), part.line:GetChildAt(0)
+            local iconSize = first:GetDesiredSize()
+            if not (sized(lineSize) and sized(iconSize) and iconSize.X>0 and iconSize.X<math.huge) then return false end
+            line = math.max(line, lineSize.Y)
+            icon = math.max(icon, iconSize.X + first.Slot.Padding.Right)
             cells[#cells+1] = part.box
         end
         local title = screen.Text_CampLevelEffect
@@ -254,24 +259,26 @@ return function(E, Runtime)
             local size = title:GetDesiredSize()
             if sized(size) then titleHeight = size.Y end
         end
-        -- The section may rise only until its title clears the last task row that is
-        -- shown: the grid keeps the native 3-row room plus that much, and its values line
-        -- gives way (scales down) only when the grid rows shown do not fit in it.
+        -- The title shrinks first. The values get what a cell leaves beside the icon and a minimal title,
+        -- and scale down only past that.
+        local valuesMax = math.max(1, math.floor(frame / 2 - 2 * cellGap - rowInset - icon - titleFloor))
+        for _, box in ipairs(cells) do
+            if box.MaxDesiredWidth ~= valuesMax then box:SetMaxDesiredWidth(valuesMax) end
+        end
+        -- Rows keep the native height, three grid rows the game's own room. The section rises only
+        -- as a guard (a taller measured row), and then only until its title clears the last task row shown.
         local maxExtra = math.max(0, grid.position.Y - (tasksBottom + taskClearance + titleLift + titleHeight))
         local gridRows = math.max(1, math.ceil(#shown / 2))
-        local values = math.max(valuesFloor, math.min(natural, math.floor((nativeArea + maxExtra) / gridRows) - rowGap - line))
-        for _, box in ipairs(cells) do
-            if box.HeightOverride ~= values then box:SetHeightOverride(values) end
-        end
-        local total = gridRows * (line + values + rowGap)
+        local total = gridRows * (line + rowGap)
         local extra = math.max(0, math.min(total - nativeArea, maxExtra))
         -- The bottom-anchored separator and button stay put as the section grows upward.
         local y = grid.position.Y - extra
         if section.Slot:GetPosition().Y ~= y then section.Slot:SetPosition({X=grid.position.X,Y=y}) end
         if section.Slot:GetSize().Y ~= grid.size.Y + extra then section.Slot:SetSize({X=grid.size.X,Y=grid.size.Y + extra}) end
         if grid.inner and inner.Slot:GetSize().Y ~= grid.inner.Y + extra then
-            inner.Slot:SetSize({X=grid.inner.X,Y=grid.inner.Y + extra})
+            inner.Slot:SetSize({X=frame,Y=grid.inner.Y + extra})
         end
+        grid.frame = frame
         return true
     end
     -- Two cells per HorizontalBox, boxes in order: the rows that are shown fill the cells
@@ -446,6 +453,11 @@ return function(E, Runtime)
         -- The task list can change under the open screen (a level-up): fit again when its bottom moves.
         local tasksBottom=taskBound(screen)
         if grid.taskBound~=tasksBottom then needsLayout=true end
+        -- The grid keeps its width in the game's frame: fit again when that changes.
+        local inner=grid.vertical:GetParent()
+        local frame=E.valid(inner) and E.valid(inner.Slot) and inner.Slot:IsA('/Script/UMG.CanvasPanelSlot')
+            and inner.Slot:GetSize().X or nil
+        if frame and grid.frame~=frame then needsLayout=true end
         local texts=E.texts()
         state.canLevelup=screen.CanLevelup
         local rows,signatures={pal=screen.WBP_IngameMenu_MissionLevelEffect,base=example},{}
@@ -510,7 +522,7 @@ return function(E, Runtime)
             screen:ForceLayoutPrepass()
             grid.taskBound=taskBound(screen)
             local fitted=fitHeight(screen,grid,shown,grid.taskBound)
-            if fitColumns(screen,enabled.range and rows.range or nil,state,rows) and fitted then
+            if fitColumns(screen,enabled.range and rows.range or nil,state,shown) and fitted then
                 for name,signature in pairs(signatures) do lastWritten[name]=signature end
             end
         end
