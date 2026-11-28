@@ -12,7 +12,7 @@ return function(E, Runtime)
         {key='range', label='Base Range Bonus', text='rangeRow', icon='base-range.png'},
         {key='chest', label='Bonus Chest Slots', text='chestRow', icon='chest-bonus.png'},
         {key='palbox', label='Palbox Boxes', text='palboxRow', icon='palbox-bonus.png'},
-        -- Whole percent like the range row, without its metres: the value text carries the sign-free '%'.
+        -- Whole percent like the range row: the value text carries the sign-free '%'.
         {key='torch', label='Torch Burn Time', text='torchRow', icon='torch-bonus.png', suffix='%'},
     }
     -- Grid order: two native rows, then ours; two cells per row.
@@ -21,10 +21,7 @@ return function(E, Runtime)
     local suffixes={}
     for _,spec in ipairs(specs) do suffixes[spec.key]=spec.suffix or '' end
     local function gain(value) return string.format('%.0f', value - 100) end
-    local mint = {SpecifiedColor={R=0.27,G=0.78,B=0.60,A=1},ColorUseRule=0}
-    local metreGap = 3
-    local metreScale = 0.45
-    local valueGutter = 4 -- clearance between the annotation and native chevrons
+    local valueGutter = 4 -- clearance between a value and the chevrons
     -- Grid geometry, in the reward canvas' units (the same frame as the 4-task list above it).
     local rowGap, cellGap = 4, 2 -- below each grid row (native pitch 32 + 4), and around each cell
     local rowInset = 24 -- the native line sits 12 in from each side of its cell
@@ -115,34 +112,21 @@ return function(E, Runtime)
         valuesSlot:SetHorizontalAlignment(3) -- HAlign_Right
         valuesSlot:SetVerticalAlignment(Center)
     end
-    local function metres(cm)
-        -- Round a positive radius to the nearest tenth, then omit a trailing .0.
-        local value = string.format('%.1f', math.floor(cm / 10 + 0.5) / 10):gsub('%.0$', '')
-        return value .. 'm'
-    end
     local function wrapValue(row, field)
         local main = row[field]
         local box = main:GetParent()
         local group = StaticConstructObject(object('/Script/UMG.HorizontalBox'), row.WidgetTree, FName('GG_' .. field .. '_Group'))
-        local balance = StaticConstructObject(object('/Script/UMG.Spacer'), row.WidgetTree, FName('GG_' .. field .. '_Balance'))
         local unit = StaticConstructObject(object('/Script/UMG.TextBlock'), row.WidgetTree, FName('GG_' .. field .. '_Percent'))
-        local note = StaticConstructObject(object('/Script/UMG.TextBlock'), row.WidgetTree, FName('GG_' .. field .. '_Metres'))
-        assert(E.valid(group) and E.valid(balance) and E.valid(unit) and E.valid(note), 'Cannot create inline range labels')
-        balance:SetSize({X=0,Y=0})
+        assert(E.valid(group) and E.valid(unit), 'Cannot create inline range labels')
         main:RemoveFromParent()
-        group:AddChildToHorizontalBox(balance)
         group:AddChildToHorizontalBox(main):SetVerticalAlignment(Center)
         group:AddChildToHorizontalBox(unit):SetVerticalAlignment(Center)
-        local slot = group:AddChildToHorizontalBox(note)
-        slot:SetVerticalAlignment(Center)
-        slot:SetPadding({Left=metreGap,Top=0,Right=0,Bottom=0})
         local outerSlot = box:AddChild(group)
         outerSlot:SetHorizontalAlignment(Center)
         outerSlot:SetVerticalAlignment(Center)
         unit:SetVisibility(SelfHitTestInvisible)
-        note:SetVisibility(SelfHitTestInvisible)
     end
-    local function paintSuffix(main, index, scale, value, color)
+    local function paintSuffix(main, index, scale, value)
         -- Copy the native face, weight and shadow; change only size and tint.
         local suffix = main:GetParent():GetChildAt(index)
         suffix:SetFont(main.Font)
@@ -150,47 +134,38 @@ return function(E, Runtime)
         suffix:SetFont(suffix.Font)
         suffix:SetShadowColorAndOpacity(main.ShadowColorAndOpacity)
         suffix:SetShadowOffset(main.ShadowOffset)
-        suffix:SetColorAndOpacity(color or main.ColorAndOpacity)
-        if not color then suffix:SetRenderOpacity(main.RenderOpacity) end
+        suffix:SetColorAndOpacity(main.ColorAndOpacity)
+        suffix:SetRenderOpacity(main.RenderOpacity)
         suffix:SetText(text(value))
     end
     -- Value-box widths, shared by the rows of a grid column (left cells, right cells) so their arrows
     -- line up; `shown` is in grid order, so a row's column is its place's parity.
     local function fitColumns(screen, row, state, shown)
-        -- Balance BOTH suffixes with equal empty space on the left. Only the
-        -- digits sit on the native value centre; '%' and metres extend right.
+        -- A range value is its digits plus the smaller '%', centred in its box.
         -- Only changed presentation triggers measurement, never an idle tick.
         local grid = columns[screen:GetFullName()]
         -- Always start from the original native width, not our last enlarged
-        -- width. Shorter annotations can then move the arrows back right.
+        -- width. Shorter values can then move the arrows back right.
         local widths = {grid.minimum, grid.minimum}
-        local measured = {}
         for place, reward in ipairs(shown) do
             if reward == row then
                 for _, field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
                     if field=='Text_Num_Pre' or (not state.atMaximum and state.nextPercent~=nil) then
-                        local main = row[field]
-                        local group = main:GetParent()
-                        local number, percent, metres = main:GetDesiredSize(),
-                            group:GetChildAt(2):GetDesiredSize(), group:GetChildAt(3):GetDesiredSize()
-                        for _, size in ipairs({number, percent, metres}) do
-                            -- A closed/unconstructed Slate tree can report zero even
-                            -- for nonempty text. Never commit those sizes or spacers.
-                            if not (size.X>0 and size.X<math.huge and size.Y>0 and size.Y<math.huge) then
+                        local group = row[field]:GetParent()
+                        local size = group:GetDesiredSize()
+                        -- A closed/unconstructed Slate tree can report zero even
+                        -- for nonempty text. Never commit those sizes.
+                        for _, part in ipairs({size, row[field]:GetDesiredSize(), group:GetChildAt(1):GetDesiredSize()}) do
+                            if not (part.X>0 and part.X<math.huge and part.Y>0 and part.Y<math.huge) then
                                 return false
                             end
                         end
-                        local side = percent.X + metres.X + metreGap
-                        measured[#measured+1] = {group=group,side=side}
                         local column = (place - 1) % 2 + 1
-                        widths[column] = math.max(widths[column], number.X + 2 * side + 2 * valueGutter)
+                        widths[column] = math.max(widths[column], size.X + 2 * valueGutter)
                     end
                 end
             end
         end
-        -- Commit only after every displayed value is measurable. A bad next
-        -- value must not alter the current value's already balanced spacer.
-        for _, value in ipairs(measured) do value.group:GetChildAt(0):SetSize({X=value.side,Y=0}) end
         for place, reward in ipairs(shown) do
             local width = math.ceil(widths[(place - 1) % 2 + 1])
             for _, field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
@@ -341,11 +316,8 @@ return function(E, Runtime)
         row.Text_Num_Pre:SetText(text(gain(state.currentPercent)))
         local showNext=not state.atMaximum and state.nextPercent~=nil
         row.Text_Num_Aft:SetText(text(state.nextPercent and gain(state.nextPercent) or ''))
-        paintSuffix(row.Text_Num_Pre, 2, 2/3, '%')
-        paintSuffix(row.Text_Num_Aft, 2, 2/3, state.nextPercent and '%' or '')
-        paintSuffix(row.Text_Num_Pre, 3, metreScale, metres(state.radius), mint)
-        paintSuffix(row.Text_Num_Aft, 3, metreScale, state.nextPercent and metres(state.baseline * state.nextPercent / 100) or '',
-            state.canLevelup and row.Text_Num_Aft.ColorAndOpacity or mint)
+        paintSuffix(row.Text_Num_Pre, 1, 2/3, '%')
+        paintSuffix(row.Text_Num_Aft, 1, 2/3, state.nextPercent and '%' or '')
         -- Hidden preserves the game's two value columns while replication catches up.
         row.Image_Arrow:SetVisibility(showNext and SelfHitTestInvisible or Hidden)
         row.SizeBox_Aft:SetVisibility(showNext and SelfHitTestInvisible or Hidden)
@@ -513,7 +485,7 @@ return function(E, Runtime)
                 end
                 if enabled[spec.key] then
                     local signature=spec.key=='range'
-                        and table.concat({state.currentPercent,tostring(state.nextPercent),state.radius,state.baseline,
+                        and table.concat({state.currentPercent,tostring(state.nextPercent),
                             tostring(state.atMaximum),tostring(state.canLevelup)},':')
                         or table.concat({state[spec.key..'Current'],tostring(state[spec.key..'Next']),tostring(state.atMaximum),tostring(state.canLevelup)},':')
                     signatures[name]=signature

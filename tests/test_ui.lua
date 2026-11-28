@@ -232,39 +232,16 @@ local function shownCount()
     for _,reward in ipairs(gridRows()) do if reward.visibility~=1 then count=count+1 end end
     return count
 end
-local function unit(w,field) return w[field]:GetParent():GetChildAt(2) end
-local function note(w,field) return w[field]:GetParent():GetChildAt(3) end
-local function assertTextAlignment(w)
-    for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
-        local main,n=w[field],note(w,field)
-        assert(n.Slot.vertical==2 and n.Slot.padding.Left==3,
-            'metres use the same vertical centre as the number, with a three-unit gap after percent')
-        assert(n.Slot.padding.Top==0 and n.Slot.padding.Bottom==0,'plain vertical centring without optical offsets')
-        for _,rowHeight in ipairs({20,36,60}) do
-            local h,nh=main:GetDesiredSize().Y,n:GetDesiredSize().Y
-            local mainCentre=(rowHeight-h)/2+h/2
-            local noteCentre=(rowHeight-nh-n.Slot.padding.Top)/2+n.Slot.padding.Top+nh/2
-            assert(math.abs(noteCentre-mainCentre)<0.00001,
-                'metres share the numeric text centre independently of reward-row height')
-            assert(n.Slot.padding.Top+nh<=h,'annotation must not enlarge the text group height')
-        end
-    end
-end
+local function unit(w,field) return w[field]:GetParent():GetChildAt(1) end
 local function assertCentred(w)
+    -- Digits and the smaller '%' sit as one group, centred in their box; no metres annotation remains.
     for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
-        local main=w[field]
-        local group=main:GetParent()
+        local group=w[field]:GetParent()
+        assert(#group.children==2 and group.children[1]==w[field],'a range value is its digits and the percent, nothing else')
         local width=group:GetParent().WidthOverride
-        local groupLeft=(width-group:GetDesiredSize().X)/2
-        local textCentre=groupLeft+group:GetChildAt(0):GetDesiredSize().X+main:GetDesiredSize().X/2
-        assert(math.abs(textCentre-width/2)<0.001, 'only the digits must align with native value centres')
-        if main.value~='' then
-            local combinedCentre=textCentre+unit(w,field):GetDesiredSize().X/2
-            assert(combinedCentre>width/2, 'the percent glyph must extend right of the centred number')
-            local endOfNote=textCentre+main:GetDesiredSize().X/2+unit(w,field):GetDesiredSize().X
-                +note(w,field):GetDesiredSize().X+3
-            assert(width-endOfNote>=4,'reserve clearance before the chevrons without moving the centred digits')
-        end
+        assert(group:GetParent().class=='/Script/UMG.SizeBox' and group.Slot.HorizontalAlignment==2,'the group is centred in its box')
+        assert(width-group:GetDesiredSize().X>=2*4,'reserve clearance before the chevrons')
+        assert(group.children[2].Slot.VerticalAlignment==2 and group.children[1].Slot.VerticalAlignment==2,'digits and percent share the vertical centre')
     end
 end
 -- Reuse the native-widget doubles for cross-module scenarios without executing
@@ -275,14 +252,12 @@ if ...=='fixture' then
         counters=function() return created,writes,prepasses end}
 end
 UI.refresh()
-assert(created==1 and #gridRows()==3 and constructed==8, 'exactly one row and two balanced number/unit/metre groups')
+assert(created==1 and #gridRows()==3 and constructed==4, 'exactly one row and two number/percent groups')
 assert(#parent.children==3 and grids==3 and stacks==3,'three grid boxes in the game box; native and range rows restyled once each')
 local w=current()
 assert(w.Text_Efefct.value=='Base Range Bonus' and w.Image_Icon.texture==texture)
 assert(w.Text_Num_Pre.value=='45' and w.Text_Num_Aft.value=='50')
-assert(note(w,'Text_Num_Pre').value=='50.8m' and note(w,'Text_Num_Aft').value=='52.5m')
 for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
-    local n=note(w,field)
     local u=unit(w,field)
     assert(u.value=='%' and u.Font.Size==13 and w[field].Font.Size==20,
         'percent suffix uses two-thirds size without changing the native number font')
@@ -290,16 +265,12 @@ for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
     assert(u.color==w[field].ColorAndOpacity and u.RenderOpacity==w[field].RenderOpacity,
         'percent suffix follows native current/preview color and opacity')
     assert(not u.Slot.padding, 'no added gap between digits and percent')
-    assert(n.Font.Size==9 and w[field].Font.Size==20, 'annotation is 45% without changing the main font')
-    assert(n.Font.FontObject=='native-font' and n.Font.TypefaceFontName=='native-face')
-    assert(n.color.SpecifiedColor.R==0.27 and n.color.SpecifiedColor.G==0.78 and n.color.SpecifiedColor.B==0.60)
     local width=w[field]:GetParent():GetParent().WidthOverride
-    assert(width>=w[field]:GetParent():GetDesiredSize().X, 'annotation must fit measured text width')
+    assert(width>=w[field]:GetParent():GetDesiredSize().X, 'the value must fit its measured width')
     assert(nativePal[field]:GetParent().WidthOverride==width,'the rows of a grid column share the widths of its widest row')
     assert(nativeBase[field]:GetParent().WidthOverride==72,'the other grid column keeps its own, native widths')
 end
 assertCentred(w)
-assertTextAlignment(w)
 -- Every row is a cell of a two-column grid, one line: icon, then the title (Fill, shrinks), then the values
 -- (current, arrow, next) at the right edge. When both do not fit, the title and the values share the room in
 -- proportion to their natural widths and scale by the same ratio. Model the native allocation: Auto children keep their desired
@@ -399,13 +370,12 @@ print('PASS: long titles fit without shifting native arrows; allocation at three
 local initialWidth=nativePal.SizeBox_Aft.WidthOverride
 local steady,layouts=writes,prepasses
 for i=1,25 do UI.refresh() end
-assert(created==1 and constructed==8 and writes==steady and prepasses==layouts, 'steady UI must not rebuild, repaint or measure')
+assert(created==1 and constructed==4 and writes==steady and prepasses==layouts, 'steady UI must not rebuild, repaint or measure')
 for i=1,10 do
     reconstruct(w)
     assert(w.Text_Efefct.value=='Base Range Bonus' and w.Image_Icon.texture==texture)
     assert(w.Text_Num_Pre.value=='45' and unit(w,'Text_Num_Pre').value=='%')
-    assert(note(w,'Text_Num_Pre').value=='50.8m' and note(w,'Text_Num_Pre').Font.Size==9)
-    assertTextAlignment(w)
+    assertCentred(w)
 end
 reconstruct(nativePal)
 assert(nativePal.Text_Efefct.value=='None' and nativePal.Text_Num_Pre.Font.Size==20,
@@ -414,82 +384,63 @@ UI.refresh()
 steady,layouts=writes,prepasses
 -- Closing/reconstructing Slate must not consume zero measurements.
 local beforeClosedWidth=nativePal.SizeBox_Aft.WidthOverride
-local beforeClosedBalance=w.Text_Num_Pre:GetParent():GetChildAt(0).size.X
 screen.active=false
 for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
-    w[field].unmeasurable=true;unit(w,field).unmeasurable=true;note(w,field).unmeasurable=true
+    w[field].unmeasurable=true;unit(w,field).unmeasurable=true
 end
 UI.refresh()
 assert(writes==steady and prepasses==layouts,'closed-screen refresh does no layout work')
 assert(nativePal.SizeBox_Aft.WidthOverride==beforeClosedWidth)
-assert(w.Text_Num_Pre:GetParent():GetChildAt(0).size.X==beforeClosedBalance)
 -- The opening frame can also be unmeasurable. Keep all previous sizes until
 -- BOTH current/next measurements are ready, then retry without a value change.
 screen.active=true;reconstruct(w);UI.refresh()
 assert(nativePal.SizeBox_Aft.WidthOverride==beforeClosedWidth)
 for _,field in ipairs({'Text_Num_Pre','Text_Num_Aft'}) do
-    w[field].unmeasurable=false;unit(w,field).unmeasurable=false;note(w,field).unmeasurable=false
+    w[field].unmeasurable=false;unit(w,field).unmeasurable=false
 end
-note(w,'Text_Num_Aft').unmeasurable=true
 -- Retry pending layout with a wider first value and an unmeasurable second.
+unit(w,'Text_Num_Aft').unmeasurable=true
 local getSize=unit(w,'Text_Num_Pre').GetDesiredSize
-unit(w,'Text_Num_Pre').GetDesiredSize=function() return {X=70,Y=13} end
+unit(w,'Text_Num_Pre').GetDesiredSize=function() return {X=90,Y=13} end
 UI.refresh()
-assert(w.Text_Num_Pre:GetParent():GetChildAt(0).size.X==beforeClosedBalance,
-    'partial measurements must not change the first spacer before the second value is ready')
+assert(nativePal.SizeBox_Aft.WidthOverride==beforeClosedWidth,
+    'partial measurements must not change the widths before the second value is ready')
 unit(w,'Text_Num_Pre').GetDesiredSize=getSize
-note(w,'Text_Num_Aft').unmeasurable=false
+unit(w,'Text_Num_Aft').unmeasurable=false
 UI.refresh()
 assert(nativePal.SizeBox_Aft.WidthOverride==beforeClosedWidth and current()==w and created==1)
 assertCentred(w)
 steady,layouts=writes,prepasses;UI.refresh()
 assert(writes==steady and prepasses==layouts,'successful deferred measurement returns to idle')
-snapshot.radius=5080;snapshot.currentPercent=5080/3500*100;snapshot.nextPercent=146.25
+snapshot.currentPercent=5080/3500*100;snapshot.nextPercent=146.25
 UI.refresh()
-assert(w.Text_Num_Pre.value=='45' and note(w,'Text_Num_Pre').value=='50.8m', 'metres use actual radius, not rounded percentages')
-assert(note(w,'Text_Num_Aft').value=='51.2m')
-snapshot.baseline=4000;snapshot.radius=5800;snapshot.currentPercent=145;snapshot.nextPercent=150
-UI.refresh()
-assert(note(w,'Text_Num_Pre').value=='58m' and note(w,'Text_Num_Aft').value=='60m', 'respect nonstandard native baseline')
-assert(nativePal.SizeBox_Aft.WidthOverride<initialWidth, 'shorter metres must let arrows move back right, not keep the previous widest grid')
+assert(w.Text_Num_Pre.value=='45' and w.Text_Num_Aft.value=='46')
 assertCentred(w)
--- When the full annotation fits, preserve the original native columns exactly.
-snapshot.baseline=100;snapshot.radius=100;snapshot.currentPercent=100;snapshot.nextPercent=100
+-- Native columns stay as wide as ever when the values are short.
+snapshot.currentPercent=100;snapshot.nextPercent=100
 UI.refresh()
-assert(note(w,'Text_Num_Pre').value=='1m' and nativePal.SizeBox_Aft.WidthOverride==72,
-    'restore native arrow position whenever the measured text fits')
+assert(nativePal.SizeBox_Aft.WidthOverride==72,'short values keep the native columns')
 assertCentred(w)
-snapshot.baseline=3500;snapshot.radius=3500;snapshot.currentPercent=100;snapshot.nextPercent=105
+snapshot.currentPercent=100;snapshot.nextPercent=105
 UI.refresh()
 assert(w.Text_Num_Pre.value=='0' and w.Text_Num_Aft.value=='5')
-assert(note(w,'Text_Num_Pre').value=='35m' and note(w,'Text_Num_Aft').value=='36.8m')
 assertCentred(w)
-snapshot.radius=3675;snapshot.currentPercent=105;snapshot.nextPercent=110
+snapshot.currentPercent=105;snapshot.nextPercent=110
 UI.refresh()
 assert(w.Text_Num_Pre.value=='5' and w.Text_Num_Aft.value=='10')
-assert(note(w,'Text_Num_Pre').value=='36.8m' and note(w,'Text_Num_Aft').value=='38.5m')
-assertCentred(w)
-snapshot.radius=7000;snapshot.currentPercent=200;snapshot.nextPercent=200
-UI.refresh()
-assert(w.Text_Num_Pre.value=='100' and note(w,'Text_Num_Pre').value=='70m')
-assertCentred(w)
-snapshot.radius=13825;snapshot.currentPercent=395;snapshot.nextPercent=400
+snapshot.currentPercent=395;snapshot.nextPercent=400
 UI.refresh()
 assert(w.Text_Num_Pre.value=='295' and w.Text_Num_Aft.value=='300')
-assert(note(w,'Text_Num_Pre').value=='138.3m' and note(w,'Text_Num_Aft').value=='140m')
 assertCentred(w)
 snapshot.nextPercent=nil
 UI.refresh()
-assert(w.Text_Num_Aft.value=='' and unit(w,'Text_Num_Aft').value=='' and note(w,'Text_Num_Aft').value=='')
+assert(w.Text_Num_Aft.value=='' and unit(w,'Text_Num_Aft').value=='')
 assert(w.Image_Arrow.visibility==2 and w.SizeBox_Aft.visibility==2, 'missing preview hides both next values without collapsing the grid')
 snapshot.nextPercent=145;screen.CanLevelup=true
 UI.refresh();assert(w.Image_Arrow.visibility==4 and w.SizeBox_Aft.visibility==4)
 assert(unit(w,'Text_Num_Aft').value=='%' and unit(w,'Text_Num_Aft').RenderOpacity==1)
-assert(note(w,'Text_Num_Aft').color==w.Text_Num_Aft.ColorAndOpacity,
-    'ready next metres inherit native upgrade turquoise')
-assert(note(w,'Text_Num_Pre').color.SpecifiedColor.R==0.27,'current metres stay mint')
+assert(unit(w,'Text_Num_Aft').color==w.Text_Num_Aft.ColorAndOpacity,'the ready next percent inherits the native upgrade colour')
 screen.CanLevelup=false;UI.refresh()
-assert(note(w,'Text_Num_Aft').color.SpecifiedColor.R==0.27,'next metres return to mint when not ready')
 snapshot.atMaximum=true
 UI.refresh();assert(w.SizeBox_Aft.visibility==2)
 w:RemoveFromParent()
@@ -498,7 +449,7 @@ assert(created==2 and #gridRows()==3 and current().Text_Efefct.value=='Base Rang
 snapshot.atMaximum=false;snapshot.chestCurrent=9;snapshot.chestNext=10
 UI.refresh()
 local chest=gridRows()[4]
-assert(created==3 and constructed==16 and chest.Text_Efefct.value=='Bonus Chest Slots')
+assert(created==3 and constructed==8 and chest.Text_Efefct.value=='Bonus Chest Slots')
 assert(chest.Text_Num_Pre.value=='9' and chest.Text_Num_Aft.value=='10')
 assert(rewardSection.Slot.position.Y+rewardSection.Slot.size.Y==300,'bottom separator stays fixed')
 assert(rewardSection.Slot.position.Y==148-expectedExtra(4),'four rows are two grid rows: native height, no rise')
@@ -554,7 +505,7 @@ reconstruct(chest);assert(chest.Text_Efefct.value=='Bonus Chest Slots' and chest
 FindAllOf=function() return {} end
 UI.refresh();reconstruct(current())
 assert(current().Text_Efefct.value=='None', 'release ownership after the screen disappears')
-print('PASS: centred digits with percent suffix, native unit styling, gain-only values, parenthesis-free metres, smaller mint notes, native/minimum-fit arrow positions, font isolation, shared columns, reconstruction, stable refresh, max/missing preview, tree cleanup')
+print('PASS: centred digits with percent suffix, native unit styling, gain-only values, no metres, native/minimum-fit arrow positions, font isolation, shared columns, reconstruction, stable refresh, max/missing preview, tree cleanup')
 
 FindAllOf=function() return {screen} end
 UI.refresh()
