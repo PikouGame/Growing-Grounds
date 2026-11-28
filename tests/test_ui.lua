@@ -1,4 +1,6 @@
 local root = assert(arg[1])
+-- EStretch in the game's enum order: None, Fill, ScaleToFit, ScaleToFitX, ScaleToFitY, ScaleToFill, ScaleBySafeZone, UserSpecified, UserSpecifiedWithClipping.
+local EStretch={None=0,Fill=1,ScaleToFit=2,ScaleToFitX=3,ScaleToFitY=4,ScaleToFill=5,ScaleBySafeZone=6,UserSpecified=7,UserSpecifiedWithClipping=8}
 local function obj(t) t.IsValid=function() return true end; return t end
 local widgetId=0
 local function widget(t)
@@ -180,6 +182,8 @@ StaticConstructObject=function(class,outer,name)
         local box=panel(nil,path,name)
         box.SetStretch=function(self,v) self.stretch=v;self.Stretch=v end
         box.SetUserSpecifiedScale=function(self,v) self.UserSpecifiedScale=v end
+        -- The engine reads UserSpecifiedScale only in UserSpecified mode; any other mode scales by 1 (safe zone on PC).
+        box.Effective=function(self) if self.Stretch==EStretch.UserSpecified then return self.UserSpecifiedScale end return 1 end
         return box
     end
     if name=='GG_ValuesBox' then assert(path=='/Script/UMG.SizeBox');stacks=stacks+1;return panel(nil,path,name) end
@@ -339,8 +343,8 @@ local function assertRewardLayout(rows,width,dpi)
         assert(#reward.canvas.children==1,'no second line, no stack')
         local usable=(width-columnGapUnits)/2-24
         -- Title: the fitted title takes the Fill space between the icon and the values.
-        assert(titleFit.class=='/Script/UMG.ScaleBox' and titleFit.stretch==6,'titles take a user-specified scale')
-        assert(math.abs(titleFit.UserSpecifiedScale-scaleAt)<0.0001,'every title takes the one scale of the grid: '..scaleAt)
+        assert(titleFit.class=='/Script/UMG.ScaleBox' and titleFit.stretch==EStretch.UserSpecified,'titles take a user-specified scale')
+        assert(math.abs(titleFit:Effective()-scaleAt)<0.0001,'every title takes the one scale of the grid: '..scaleAt)
         assert(box.Slot.Padding.Left>=12,'at least 12 units between the title and its values')
         assert(reward.Text_Efefct.Slot.horizontal==1 and reward.Text_Efefct.Slot.vertical==2,'titles stay left aligned and vertically centred')
         assert(titleFit.Slot.Size.SizeRule==1,'the title owns the free space of the line')
@@ -359,7 +363,7 @@ local function assertRewardLayout(rows,width,dpi)
         assert(given==natural and natural==2*sharedWidth+24,'the values take their natural width')
         local room,titleWide=usable-iconWidth,reward.Text_Efefct:GetDesiredSize().X
         local area=room-given-box.Slot.Padding.Left
-        local titleScale=titleFit.UserSpecifiedScale
+        local titleScale=titleFit:Effective()
         assert(titleScale==titleScaleMin or titleWide*titleScale<=area+0.001,'the title never overflows its room')
         assert(reward.Text_Efefct.Font.Size==20,'fitting leaves the native font unchanged')
         worst.title=math.min(worst.title,titleScale)
@@ -789,7 +793,7 @@ for _,reward in ipairs(gridRows()) do
     walk(reward.Image_Arrow:GetParent())
 end
 -- The title scale is recomputed when the rows shown change and when the language changes.
-local function titleScaleNow() return lineOf(nativePal).children[2].UserSpecifiedScale end
+local function titleScaleNow() return lineOf(nativePal).children[2]:Effective() end
 local sectionWidth=rewardSection.Slot.size.X
 local scaleAll=titleScaleNow()
 assert(scaleAll==expectedTitleScale(sectionWidth) and scaleAll<1,'six rows need smaller titles')
@@ -806,7 +810,7 @@ language='en';UI.refresh()
 local englishScale=titleScaleNow()
 assert(englishScale==expectedTitleScale(sectionWidth) and germanScale<englishScale,
     'a longer language gives a smaller scale, to every title at once')
-for _,reward in ipairs(gridRows()) do assert(lineOf(reward).children[2].UserSpecifiedScale==englishScale,'one scale for every title') end
+for _,reward in ipairs(gridRows()) do assert(lineOf(reward).children[2]:Effective()==englishScale,'one scale for every title') end
 nativePal.Text_Efefct:SetText(frenchPal);nativeBase.Text_Efefct:SetText(frenchBase)
 UI.refresh()
 -- Task rows. Cells have the native height 32 and 6 below: three grid rows need 114, six more than the game's

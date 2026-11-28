@@ -40,7 +40,7 @@ return function(E, Runtime)
     local nativeTop, nativeHeight, nativeInner = 148, 152, 138
     local nativeArea = 108 -- the game's room for rewards: three rows of 32 + 4
     local sizeBoxClass, canvasClass = '/Script/UMG.SizeBox', '/Script/UMG.CanvasPanel'
-    local userScale = 6 -- EStretch::UserSpecified
+    local userScale = 7 -- EStretch::UserSpecified (6 is ScaleBySafeZone, which ignores the scale)
     -- The nearest widget of a class at or above a widget.
     local function climb(widget, class)
         local node = widget
