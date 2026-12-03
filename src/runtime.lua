@@ -51,7 +51,8 @@ return function(E)
             palboxStart=not E.config.resetToVanilla and policy.startingPalboxBoxes or nil,
             palboxMaximum=not E.config.resetToVanilla and policy.maxPalboxBoxes or nil,
             torchCap=E.config.resetToVanilla and 0 or policy.maxTorchBonusPercent,
-            palExpCap=E.config.resetToVanilla and 0 or policy.maxPalExpBonusPercent}
+            palExpCap=E.config.resetToVanilla and 0 or policy.maxPalExpBonusPercent,
+            structureCap=E.config.resetToVanilla and 0 or policy.maxStructureHealthBonusPercent}
     end
     function R.updatePlacement(context)
         local settings = utility():GetGameSetting(context)
@@ -164,6 +165,11 @@ return function(E)
         local function palExp(at)
             return not previewPending and palExpCap and palExpCap>0 and E.range.palExpBonus(at,palExpCap,maximum) or nil
         end
+        -- The structure health cap rides the preview's second record.
+        local structureCap=bonuses and bonuses.structureCap
+        local function structure(at)
+            return not previewPending and structureCap and structureCap>0 and E.range.structureHealthBonus(at,structureCap,maximum) or nil
+        end
         return {
             level=level, maximum=maximum, radius=radius, baseline=baseline,
             currentPercent=radius / baseline * 100,
@@ -179,6 +185,8 @@ return function(E)
             torchNext=torch(math.min(level+1,maximum)),
             palExpCurrent=palExp(level),
             palExpNext=palExp(math.min(level+1,maximum)),
+            structureCurrent=structure(level),
+            structureNext=structure(math.min(level+1,maximum)),
             atMaximum=level >= maximum, authority=authority,
         }
     end

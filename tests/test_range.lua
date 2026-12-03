@@ -16,7 +16,7 @@ do
     local defaults=Range.settings()
     local Texts=dofile(root..'src/texts.lua')
     local fields=Range.settingFields()
-    assert(#fields==7,'seven canonical world settings')
+    assert(#fields==8,'eight canonical world settings')
     for _,spec in ipairs(fields) do
         assert(shipped[spec.key]==spec.default and defaults[spec.key]==spec.default,
             'editable config and runtime defaults disagree for '..spec.key)
@@ -844,7 +844,7 @@ do
     local field
     for _,spec in ipairs(Range.settingFields()) do if spec.key=='maxPalExpBonusPercent' then field=spec end end
     assert(field and field.default==70 and field.min==0 and field.max==350 and field.step==5 and field.display=='+%g%%')
-    assert(#Range.settingFields()==7 and Range.settingFields()[7].key=='maxPalExpBonusPercent','the last row of the menu')
+    assert(#Range.settingFields()==8 and Range.settingFields()[7].key=='maxPalExpBonusPercent','the seventh row of the menu')
 end
 assert(Range.settings().maxPalExpBonusPercent==70)
 assert(Range.settings({maxPalExpBonusPercent=0}).maxPalExpBonusPercent==0,'0 switches the Pal EXP bonus off')
@@ -863,3 +863,27 @@ for _,bad in ipairs({-1,351,1.5,math.huge,0/0,'70'}) do assert(not pcall(Range.p
 for _,bad in ipairs({0,-1,1.5,math.huge,0/0,'8'}) do assert(not pcall(Range.palExpBonus,bad,70,35),'level '..tostring(bad)) end
 assert(Range.torchBonus(1,1000,35)==29,'the shared formula still bounds the torch by its own limit')
 print('PASS: Pal EXP setting bounds, +2% per level to +70%, rounding, limits and bad input')
+
+-- Structure health: +10% per base level by default, +350% at level 35; whole percents; 0 switches it off.
+assert(Range.limits.maxStructureHealthBonusPercent==1000)
+do
+    local field
+    for _,spec in ipairs(Range.settingFields()) do if spec.key=='maxStructureHealthBonusPercent' then field=spec end end
+    assert(field and field.default==350 and field.min==0 and field.max==1000 and field.step==10 and field.display=='+%g%%')
+    assert(Range.settingFields()[8].key=='maxStructureHealthBonusPercent','the last row of the menu')
+end
+assert(Range.settings().maxStructureHealthBonusPercent==350)
+assert(Range.settings({maxStructureHealthBonusPercent=0}).maxStructureHealthBonusPercent==0)
+assert(Range.settings({maxStructureHealthBonusPercent=5000}).maxStructureHealthBonusPercent==1000)
+assert(Range.settings({maxStructureHealthBonusPercent=-5}).maxStructureHealthBonusPercent==0)
+assert(Range.settings({maxStructureHealthBonusPercent=123.4}).maxStructureHealthBonusPercent==123)
+for _,bad in ipairs({0/0,math.huge,'350',true}) do
+    assert(Range.settings({maxStructureHealthBonusPercent=bad}).maxStructureHealthBonusPercent==350)
+end
+assert(Range.settings({maxPalExpBonusPercent=70}).maxStructureHealthBonusPercent==350,'older sections keep the default')
+for level=1,35 do assert(Range.structureHealthBonus(level,350,35)==10*level,'+10% at level '..level) end
+assert(Range.structureHealthBonus(1,350)==10 and Range.structureHealthBonus(35,350)==350)
+assert(Range.structureHealthBonus(11,200,35)==63 and Range.structureHealthBonus(35,1000,35)==1000)
+for _,bad in ipairs({-1,1001,1.5,math.huge,0/0,'350'}) do assert(not pcall(Range.structureHealthBonus,1,bad,35)) end
+for _,bad in ipairs({0,-1,1.5,'8'}) do assert(not pcall(Range.structureHealthBonus,bad,350,35)) end
+print('PASS: structure health setting bounds, +10% per level to +350%, rounding, limits and bad input')

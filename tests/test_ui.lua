@@ -701,9 +701,10 @@ print('PASS: Pal EXP row percentages, maximum, localization, disable/enable and 
 
 -- The grid: four GG boxes of two Fill cells in the game's box, order Pal | Bases, Range | Chest,
 -- Palbox | Torch, Pal EXP; disabled rows reflow; the section never rises above the 4th task slot.
-local function setRows(range,chest,palbox,torchOn,expOn)
+local function setRows(range,chest,palbox,torchOn,expOn,structureOn)
     snapshot.atMaximum=false
     snapshot.palExpCurrent=expOn and 22 or nil;snapshot.palExpNext=expOn and 24 or nil
+    snapshot.structureCurrent=structureOn and 110 or nil;snapshot.structureNext=structureOn and 120 or nil
     snapshot.rangeEnabled=range
     snapshot.chestCurrent=chest and 9 or nil;snapshot.chestNext=chest and 10 or nil
     snapshot.palboxCurrent=palbox and 31 or nil;snapshot.palboxNext=palbox and 32 or nil
@@ -958,6 +959,28 @@ setTasks(4);UI.refresh();assertSection(7)
 assert(expectedExtra(7,4)==28,'four task slots would clamp the rise at 28')
 setTasks(3);setRows(true,true,true,true,false);assertSection(6)
 print('PASS: seven rows fill a fourth grid row and rise 44 within the clearance of 0..3 tasks')
+
+-- Eight rows fill the fourth grid row: Pal EXP | Structure Health, no filler; the rise stays 44.
+setRows(true,true,true,true,true,true)
+assert(shownCount()==8,'eight rows shown')
+local eight=liveRows()
+assert(eight[7].Text_Efefct.value==Texts.get(language).palExpRow and eight[8].Text_Efefct.value==Texts.get(language).structureRow,
+    'Pal EXP then Structure Health, last')
+assert(eight[8].Text_Num_Pre.value=='110%' and eight[8].Text_Num_Aft.value=='120%','structure health shows percentages')
+assert(parent.children[4].visibility==4 and parent.children[4].children[3].visibility==1,'the fourth grid row is full: no filler')
+for tasks=0,3 do
+    setTasks(tasks);UI.refresh()
+    assertSection(8)
+    assert(expectedExtra(8,tasks)==44 and rewardSection.Slot.position.Y==104,tasks..' tasks: eight rows rise 44 like seven')
+    for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(liveRows(),728,dpi) end
+end
+for _,culture in ipairs({'fr','de','ja'}) do
+    language=culture;UI.refresh()
+    assert(liveRows()[8].Text_Efefct.value==Texts.get(culture).structureRow)
+    assertRewardLayout(liveRows(),728,1)
+end
+language='en';setTasks(3);setRows(true,true,true,true,false,false);assertSection(6)
+print('PASS: eight rows fill the fourth grid row, Pal EXP beside Structure Health, rise 44 within 0..3 tasks, in four languages')
 
 -- A grid left in the tree by an earlier run is adopted; the section returns to its native frame.
 hook=nil

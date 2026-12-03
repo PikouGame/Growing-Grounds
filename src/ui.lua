@@ -15,8 +15,9 @@ return function(E, Runtime)
         -- Whole percent like the range row: the value text carries the sign-free '%'.
         {key='torch', label='Torch Burn Time', text='torchRow', icon='torch-bonus.png', suffix='%'},
         {key='palExp', label='Pal EXP Bonus', text='palExpRow', icon='pal-exp-bonus.png', suffix='%'},
+        {key='structure', label='Structure Health', text='structureRow', icon='structure-health.png', suffix='%'},
     }
-    -- Grid rows of two cells: Pals | bases, range | chests, Palbox | torches, Pal EXP.
+    -- Grid rows of two cells: Pals | bases, range | chests, Palbox | torches, Pal EXP | structures.
     local gridBoxes = 4
     -- Grid order: two native rows, then ours; two cells per row.
     local order={'pal','base'}
@@ -463,7 +464,7 @@ return function(E, Runtime)
         state.canLevelup=screen.CanLevelup
         local rows,signatures={pal=screen.WBP_IngameMenu_MissionLevelEffect,base=example},{}
         local enabled={pal=true,base=true,range=state.rangeEnabled~=false,chest=state.chestCurrent~=nil,
-            palbox=state.palboxCurrent~=nil,torch=state.torchCurrent~=nil,palExp=state.palExpCurrent~=nil}
+            palbox=state.palboxCurrent~=nil,torch=state.torchCurrent~=nil,palExp=state.palExpCurrent~=nil,structure=state.structureCurrent~=nil}
         for _,spec in ipairs(specs) do
             local row=findRow(grid,attached[key][spec.key])
             if not E.valid(row) then

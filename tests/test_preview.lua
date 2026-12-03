@@ -504,3 +504,70 @@ do
     assert(policy.maximumPercent==nil and policy.palExpCap==nil,'0.2.3 loses only the outer boundary preview and has no Pal EXP row')
 end
 print('PASS: a 0.2.3 decoder keeps every row of a Pal EXP-cap publish and loses only the outer boundary preview')
+
+-- Second record: the structure health cap on its own hidden component of the same Palbox,
+-- Location {X=cap, Y=0, Z=100000+revision}. Older servers send none; older clients ignore it.
+do
+    server=true;local extraHost=box('extraPublisher');boxes={extraHost}
+    local structureCap=350
+    E.runtime.bonuses=function() return {totalPolicy=true,rangeEnabled=true,chestCap=18,palboxStart=32,palboxMaximum=64,
+        torchCap=350,palExpCap=70,structureCap=structureCap} end
+    local pub=make(E)
+    local function publishStructure(cap)
+        structureCap=cap;server=true;boxes={extraHost};pub.refresh();pub.publish(extraHost,base,145,200);pub.finish()
+    end
+    local createdBefore=created
+    publishStructure(350)
+    assert(#extraHost.components==2 and created==createdBefore+2,'one main record and one second record')
+    local main,second=extraHost.components[1],extraHost.components[2]
+    assert(second.RelativeLocation.X==350 and second.RelativeLocation.Y==0 and second.RelativeLocation.Z==100000)
+    assert(second.replicates,'the second record replicates like the first')
+    local ec=remote:AddComponentByClass(class,true,{Translation={X=0,Y=0,Z=0}},false)
+    function ec:GetClass() return class end
+    local function readBoth(secondLocation)
+        cc.RelativeLocation=main.RelativeLocation;cc.RelativeScale3D=main.RelativeScale3D;ec.RelativeLocation=secondLocation
+        server=false;boxes={remote};client.refresh()
+        local _,value=client.read(base,3500,9,4900)
+        return value
+    end
+    local v=readBoth(second.RelativeLocation)
+    assert(v.structureCap==350 and v.palExpCap==70 and v.torchCap==350 and v.palboxStart==32 and v.maximumPercent==200,
+        'both records decode together')
+    v=readBoth({X=0,Y=0,Z=0})
+    assert(v.structureCap==nil and v.palExpCap==70,'no second record (older server): no structure cap, the rest unchanged')
+    for _,bad in ipairs({{X=1001,Y=0,Z=100000},{X=350.5,Y=0,Z=100000},{X=350,Y=1,Z=100000},{X=350,Y=0,Z=100128},
+            {X=350,Y=0,Z=99999},{X=-1,Y=0,Z=100000},{X=0/0,Y=0,Z=100000}}) do
+        assert(readBoth(bad).structureCap==nil,'malformed second record refused: '..tostring(bad.X)..','..tostring(bad.Y)..','..tostring(bad.Z))
+    end
+    publishStructure(0);v=readBoth(second.RelativeLocation)
+    assert(second.RelativeLocation.X==0 and second.RelativeLocation.Z==100001 and v.structureCap==nil,'0 is sent as off; the revision moves')
+    -- The 250 ms watcher sees a structure-only change; an unchanged publish writes nothing.
+    readBoth(second.RelativeLocation)
+    local before=client.revision(base)
+    publishStructure(1000);readBoth(second.RelativeLocation)
+    assert(client.revision(base)~=before and readBoth(second.RelativeLocation).structureCap==1000,'a structure-only change wakes the UI watcher')
+    local writes=updates
+    publishStructure(1000);publishStructure(1000)
+    assert(updates==writes,'no idle writes for the second record')
+    for i=1,260 do publishStructure((i*10)%1001);assert(second.RelativeLocation.Z>=100000 and second.RelativeLocation.Z<100128) end
+    -- A reloaded publisher adopts both records instead of adding new ones.
+    local reloaded=make(E);local count=created
+    structureCap=350;server=true;boxes={extraHost};reloaded.refresh();reloaded.publish(extraHost,base,145,200);reloaded.finish()
+    assert(created==count and #extraHost.components==2 and second.RelativeLocation.X==350,'reload adopts the second record')
+    -- A policy without the field removes the second record; the first stays.
+    E.runtime.bonuses=function() return {totalPolicy=true,rangeEnabled=true,chestCap=18,palboxStart=32,palboxMaximum=64,torchCap=350,palExpCap=70} end
+    server=true;boxes={extraHost};reloaded.refresh();reloaded.publish(extraHost,base,145,200);reloaded.finish()
+    assert(not second.alive and main.alive,'without a structure cap the second record is destroyed')
+    -- What a 0.2.3 client reads with both records present: its own record, untouched.
+    E.runtime.bonuses=function() return {totalPolicy=true,rangeEnabled=true,chestCap=18,palboxStart=32,palboxMaximum=64,torchCap=350,palExpCap=0,structureCap=350} end
+    server=true;boxes={extraHost};reloaded.refresh();reloaded.publish(extraHost,base,145,200);reloaded.finish()
+    local newSecond=extraHost.components[#extraHost.components]
+    assert(newSecond.alive and newSecond.RelativeLocation.X==350)
+    cc.RelativeLocation=main.RelativeLocation;cc.RelativeScale3D=main.RelativeScale3D;ec.RelativeLocation=newSecond.RelativeLocation
+    local oldReader=dofile(root..'tests/fixtures/preview_0_2_3.lua')(E)
+    server=false;boxes={remote};oldReader.refresh()
+    local nextPercent,policy,pending=oldReader.read(base,3500,9,4900)
+    assert(nextPercent==145 and not pending and policy.torchCap==350 and policy.palboxStart==32 and policy.maximumPercent==200,
+        'a 0.2.3 client keeps its whole record beside a second record')
+end
+print('PASS: second record for the structure health cap: round-trip, older server absence, malformed values, revision, adoption, removal and 0.2.3 clients')

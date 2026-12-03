@@ -1,0 +1,127 @@
+-- Structure health on a fake game: no save, no game files.
+local root=assert(arg[1],'pass mod root with trailing slash')
+local Range=dofile(root..'src/range.lua')
+local errors,logs={},{}
+local serial=0
+local function obj(name,t)
+    serial=serial+1;t=t or {};t.alive=true;t.name=t.name or (name..serial)
+    function t:IsValid()return self.alive end
+    function t:GetFullName()return self.name end
+    return t
+end
+local function g(n) return {A=n,B=0,C=0,D=0} end
+local ZERO=g(0)
+local function base(n,level,extra)
+    local b=obj('base',{id=g(n),level=level,authority=true})
+    function b:GetId()return self.id end
+    function b:GetLevel()return self.level end
+    function b:IsAvailable()return self.available~=false end
+    for k,v in pairs(extra or {}) do b[k]=v end
+    return b
+end
+-- A structure: its HP pair, the base it belongs to and the master data id of its kind.
+local function structure(owner,max,current,kind)
+    return obj('structure',{BaseCampIdBelongTo=owner and owner.id or ZERO,Hp={MaxValue=max,CurrentValue=current or max},
+        MapObjectMasterDataId={ToString=function() return kind or 'Wood_Fence' end}})
+end
+local lists={}
+local master={Wood_Fence=2500,Stone_Wall=10000}
+local tableReadable=true
+local utility={GetMasterDataTables=function()
+    assert(tableReadable,'master data unreadable')
+    return {MapObjectDataTable={FindRow=function(_,id) return master[id] and {Hp=master[id]} or nil end}}
+end}
+local E={range=Range,config={resetToVanilla=false}}
+E.valid=function(o)return o and o:IsValid()end
+E.guard=function(_,fn)local ok,err=pcall(fn);if not ok then errors[#errors+1]=err end;return ok end
+E.log=function(m)logs[#logs+1]=m end
+local cap=350
+local scans=0
+E.runtime={isAuthority=function(b)return b.authority~=false end,levels=function()return 35 end,
+    policy=function()return {maxStructureHealthBonusPercent=cap} end}
+E.objects={find=function()return utility end,all=function(name)
+    if name=='PalMapObjectModel' then scans=scans+1 end
+    return lists[name] or {}
+end}
+local function new()return dofile(root..'src/structure_health.lua')(E)end
+local X=new()
+local clock=1000
+local function pass(seconds)clock=clock+(seconds or 5);X.refresh(clock)end
+
+-- Level 35 at the default cap: +350%, 2500 becomes 11250; a damaged one keeps its share.
+local b35=base(1,35)
+local fence=structure(b35,2500)
+local wall=structure(b35,10000,5000,'Stone_Wall')
+local outside=structure(nil,2500)
+lists.PalBaseCampModel={b35};lists.PalMapObjectModel={fence,wall,outside}
+pass()
+assert(fence.Hp.MaxValue==11250 and fence.Hp.CurrentValue==11250,'full fence x4.5')
+assert(wall.Hp.MaxValue==45000 and wall.Hp.CurrentValue==22500,'half wall stays half')
+assert(outside.Hp.MaxValue==2500,'a structure outside every base is not changed')
+assert(logs[#logs]=='structure health: 2 of 2 structure(s) set to their base bonus',tostring(logs[#logs]))
+-- Nothing changed: no new scan until a change or the safety pass.
+local before=scans
+for _=1,10 do pass() end
+assert(scans==before,'no scan without a change')
+X.changed();pass();assert(scans==before+1,'a new structure brings one pass')
+pass(120);assert(scans==before+2,'a safety pass after two minutes')
+print('PASS: +350% at level 35 from each structure\'s own native max, damage keeps its share, outside untouched, passes only on change')
+
+-- A level change rescales from native, never from the raised value; current keeps its share.
+b35.level=1
+pass()
+assert(fence.Hp.MaxValue==2750 and wall.Hp.MaxValue==11000 and wall.Hp.CurrentValue==5500,'level 1: +10%')
+b35.level=35;pass()
+assert(fence.Hp.MaxValue==11250 and wall.Hp.CurrentValue==22500,'back to level 35')
+-- A reload: the game brings the structure back native with the same share (667/2500 for 3000/11250).
+fence.Hp.CurrentValue=3000;X.changed();pass()
+assert(fence.Hp.MaxValue==11250 and fence.Hp.CurrentValue==3000,'nothing to do while raised')
+local reloaded=structure(b35,2500,667);reloaded.name=fence.name
+lists.PalMapObjectModel={reloaded,wall,outside};X.changed();pass()
+assert(reloaded.Hp.MaxValue==11250 and reloaded.Hp.CurrentValue==3002,'after a reload: raised again, share kept, got '..reloaded.Hp.CurrentValue)
+-- A destroyed structure (0 HP) is not brought back; a sliver stays at least 1.
+local broken=structure(b35,2500,0);local sliver=structure(b35,2500,1)
+lists.PalMapObjectModel={reloaded,wall,outside,broken,sliver};X.changed();pass()
+assert(broken.Hp.CurrentValue==0 and broken.Hp.MaxValue==11250,'0 HP stays 0')
+assert(sliver.Hp.CurrentValue==5,'1 of 2500 becomes 5 of 11250')
+print('PASS: level changes rescale from native; reloads and damage keep their share; 0 HP stays 0')
+
+-- Off: cap 0 or reset brings every structure back to native with its share; back on raises again.
+cap=0;pass()
+assert(reloaded.Hp.MaxValue==2500 and reloaded.Hp.CurrentValue==667,'cap 0: native again, share kept')
+assert(wall.Hp.MaxValue==10000 and wall.Hp.CurrentValue==5000)
+cap=350;pass();assert(wall.Hp.MaxValue==45000)
+E.config.resetToVanilla=true;pass();assert(wall.Hp.MaxValue==10000,'reset: native')
+E.config.resetToVanilla=false;pass();assert(wall.Hp.MaxValue==45000)
+-- A structure that leaves the base (or whose base disappears) goes back to native.
+wall.BaseCampIdBelongTo=ZERO;X.changed();pass()
+assert(wall.Hp.MaxValue==10000 and wall.Hp.CurrentValue==5000,'left the base: native again')
+wall.BaseCampIdBelongTo=b35.id;X.changed();pass();assert(wall.Hp.MaxValue==45000)
+b35.available=false;pass()
+assert(wall.Hp.MaxValue==10000,'an unavailable base gives its structures back their native HP')
+b35.available=true;pass();assert(wall.Hp.MaxValue==45000)
+print('PASS: cap 0, reset, leaving a base and a vanished base all restore native HP with its share')
+
+-- Never on a client, a raid arena or another guild's base it does not own; a client never scans.
+X=new();scans=0
+local client=base(2,35,{authority=false});local raid=base(3,35,{bTemporary=true})
+local c1,r1=structure(client,2500),structure(raid,2500)
+lists.PalBaseCampModel={client,raid};lists.PalMapObjectModel={c1,r1}
+pass();pass()
+assert(c1.Hp.MaxValue==2500 and r1.Hp.MaxValue==2500,'client and raid arena untouched')
+assert(scans==0,'a machine that owns no base never scans the structures')
+print('PASS: clients, raid arenas and unowned bases are untouched, and a client never scans')
+
+-- Native comes from the structure itself before the first write, never from a raised value, and
+-- the game's map object master data plays no part (it says 500 for a fence that loads with 2500).
+X=new();logs={}
+local b=base(4,10);local s=structure(b,3000,1500,'Wood_Fence')
+lists.PalBaseCampModel={b};lists.PalMapObjectModel={s}
+pass()
+assert(s.Hp.MaxValue==6000 and s.Hp.CurrentValue==3000,'+100% at level 10 from the loaded 3000, not from master data')
+b.level=11;pass()
+assert(s.Hp.MaxValue==6300 and s.Hp.CurrentValue==3150,'rescaled from the recorded native, not from 6000')
+for _=1,5 do X.changed();pass() end
+assert(s.Hp.MaxValue==6300,'repeated passes never compound')
+assert(#errors==0,table.concat(errors,' | '))
+print('PASS: native is each structure\'s loaded max, recorded once and reused; passes never compound')

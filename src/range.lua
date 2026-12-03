@@ -5,7 +5,7 @@ local Range = {}
 
 -- The one source of the setting maxima: clamps, sliders and the preview decoder derive from it.
 Range.limits = {growthPercentPerLevel=20,maxRangeBonusPercent=300, maxChestBonusSlots=42, maxPalboxBoxes=96,
-    maxTorchBonusPercent=1000, maxPalExpBonusPercent=350}
+    maxTorchBonusPercent=1000, maxPalExpBonusPercent=350, maxStructureHealthBonusPercent=1000}
 Range.chestSlotStep = 6
 
 -- Canonical world settings in persistence/UI order. Historical migration and
@@ -25,6 +25,8 @@ local definitions = {
         format='%d', display='+%g%%', title='torchCapTitle', tip='torchCapTip'},
     {key='maxPalExpBonusPercent', default=70, min=0, limit='maxPalExpBonusPercent', step=5,
         format='%d', display='+%g%%', title='palExpCapTitle', tip='palExpCapTip'},
+    {key='maxStructureHealthBonusPercent', default=350, min=0, limit='maxStructureHealthBonusPercent', step=10,
+        format='%d', display='+%g%%', title='structureCapTitle', tip='structureCapTip'},
 }
 local byKey = {}
 for _, spec in ipairs(definitions) do byKey[spec.key] = spec end
@@ -88,9 +90,14 @@ function Range.settings(settings)
     local exp = settings.maxPalExpBonusPercent
     if not finite(exp) then exp = byKey.maxPalExpBonusPercent.default end
     exp = math.floor(math.max(byKey.maxPalExpBonusPercent.min, math.min(limits.maxPalExpBonusPercent, exp)) + 0.5)
+    -- HP of the structures of a base: whole percent, 0 switches it off.
+    local structure = settings.maxStructureHealthBonusPercent
+    if not finite(structure) then structure = byKey.maxStructureHealthBonusPercent.default end
+    structure = math.floor(math.max(byKey.maxStructureHealthBonusPercent.min,
+        math.min(limits.maxStructureHealthBonusPercent, structure)) + 0.5)
     return {growthPercentPerLevel=growth, maxRangeBonusPercent=math.max(byKey.maxRangeBonusPercent.min, math.min(limits.maxRangeBonusPercent, cap)),
         maxChestBonusSlots=slots, startingPalboxBoxes=start, maxPalboxBoxes=maximum, maxTorchBonusPercent=torch,
-        maxPalExpBonusPercent=exp}
+        maxPalExpBonusPercent=exp, maxStructureHealthBonusPercent=structure}
 end
 
 -- A cap spread evenly over the game's base levels: level 1 gives 0, the last
@@ -154,6 +161,11 @@ end
 -- EXP bonus in percent for the Pals working at a base of this level.
 function Range.palExpBonus(level, cap, maxLevel)
     return share(level, cap, maxLevel, Range.limits.maxPalExpBonusPercent, 'Pal EXP')
+end
+
+-- Extra HP in percent for the structures of a base of this level.
+function Range.structureHealthBonus(level, cap, maxLevel)
+    return share(level, cap, maxLevel, Range.limits.maxStructureHealthBonusPercent, 'structure health')
 end
 
 function Range.radius(originalRadius, level, settings)

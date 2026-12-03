@@ -98,7 +98,7 @@ server.runtime=runtimeFactory(server)
 server.preview=previewFactory(server)
 E.range=Range
 E.config={growthPercentPerLevel=20,maxRangeBonusPercent=300,maxChestBonusSlots=42,
-    startingPalboxBoxes=96,maxPalboxBoxes=96,maxTorchBonusPercent=1000,maxPalExpBonusPercent=350} -- deliberately incompatible local defaults
+    startingPalboxBoxes=96,maxPalboxBoxes=96,maxTorchBonusPercent=1000,maxPalExpBonusPercent=350,maxStructureHealthBonusPercent=1000} -- deliberately incompatible local defaults
 E.objects=objects(remote,clientBox)
 E.runtime=runtimeFactory(E)
 E.preview=previewFactory(E)
@@ -112,19 +112,23 @@ local function publish()
     server.preview.refresh()
     server.preview.publish(hostBox,host,snapshot.nextPercent,snapshot.maximumPercent)
     server.preview.finish()
-    local component=hostBox.components[1]
-    return {level=host.level,radius=host.AreaRange,location=component.RelativeLocation,scale=component.RelativeScale3D}
+    local component,second=hostBox.components[1],hostBox.components[2]
+    return {level=host.level,radius=host.AreaRange,location=component.RelativeLocation,scale=component.RelativeScale3D,
+        extra=second and second.alive~=false and second.RelativeLocation or {X=0,Y=0,Z=0}}
 end
 local component=clientBox:AddComponentByClass(componentClass,true,{Translation={X=0,Y=0,Z=0},Scale3D={X=1,Y=1,Z=1}})
+-- The second record (structure health cap) arrives on its own component.
+local extraComponent=clientBox:AddComponentByClass(componentClass,true,{Translation={X=0,Y=0,Z=0},Scale3D={X=1,Y=1,Z=1}})
 local function deliver(packet,field)
     if field=='level' then remote.level=packet.level
     elseif field=='radius' then remote.AreaRange=packet.radius
     elseif field=='location' then component.RelativeLocation=packet.location
-    elseif field=='scale' then component.RelativeScale3D=packet.scale end
+    elseif field=='scale' then component.RelativeScale3D=packet.scale
+    elseif field=='extra' then extraComponent.RelativeLocation=packet.extra end
     E.preview.refresh();UI.refresh()
 end
 local fields={'level','radius','location','scale'}
-local function complete(packet) for _,field in ipairs(fields) do deliver(packet,field) end end
+local function complete(packet) for _,field in ipairs(fields) do deliver(packet,field) end deliver(packet,'extra') end
 local function row(key)
     for _,value in ipairs(fixture.rows()) do
         if value.Text_Efefct.value==E.texts()[key] then return value end
@@ -162,6 +166,17 @@ local function palExpRow(current,following)
     assert(reward.visibility==4 and reward.Text_Num_Pre.value==current..'%' and reward.Text_Num_Aft.value==following..'%','Pal EXP row '..current)
 end
 palExp(20,22);palExpRow(20,22)
+-- Structure health: the server's default 350 over 35 levels, +10% a level, from the second record.
+local function structure(current,following)
+    local snapshot=E.runtime.snapshot(remote)
+    assert(snapshot.structureCurrent==current and snapshot.structureNext==following,
+        'structure '..tostring(snapshot.structureCurrent)..'/'..tostring(snapshot.structureNext)..' expected '..tostring(current)..'/'..tostring(following))
+end
+local function structureRow(current,following)
+    local reward=row('structureRow')
+    assert(reward.visibility==4 and reward.Text_Num_Pre.value==current..'%' and reward.Text_Num_Aft.value==following..'%','structure row '..current)
+end
+structure(100,110);structureRow(100,110)
 host.level=11
 local upgraded=publish()
 local orders=0
@@ -179,7 +194,7 @@ local function permutations(prefix,remaining)
             local exp=E.runtime.snapshot(remote).palExpCurrent
             assert(exp==nil or exp==20 or exp==22,'never paint a guessed Pal EXP value, got '..tostring(exp))
         end
-        values('rangeRow',40,44);values('chestRow',5,6);values('palboxRow',5,6);torch(110,120);palExp(22,24)
+        values('rangeRow',40,44);values('chestRow',5,6);values('palboxRow',5,6);torch(110,120);palExp(22,24);structure(110,120)
         orders=orders+1;return
     end
     for i,field in ipairs(remaining) do
@@ -193,7 +208,7 @@ permutations({},fields);assert(orders==24)
 
 -- Persist and reload a server policy without changing the base's level.
 store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
-    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=140})
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=140,maxStructureHealthBonusPercent=200})
 store=settingsFactory('',Range,{},fs)
 local changed=publish()
 deliver(changed,'location') -- mismatched radius: keep the last coherent menu
@@ -206,6 +221,7 @@ values('rangeRow',70,77);values('chestRow',12,14);values('palboxRow',24,26)
 torch(63,69) -- round(200*11/35), round(200*12/35)
 torchRow(63,69)
 palExp(44,48);palExpRow(44,48) -- 140*11/35, 140*12/35
+deliver(changed,'extra');structure(63,69);structureRow(63,69) -- 200*11/35, 200*12/35
 fixture.setLanguage('fr');UI.refresh()
 values('rangeRow',70,77);values('palboxRow',24,26)
 local created,writes,prepasses=fixture.counters()
@@ -230,17 +246,29 @@ do
     assert(row('palExpRow').visibility==1,'no Pal EXP cap hides the row')
     component.RelativeScale3D=scale;E.preview.refresh();UI.refresh();palExp(44,48);palExpRow(44,48)
 end
+-- An older server sends no second record: no structure row, everything else unchanged.
+do
+    local extra=extraComponent.RelativeLocation
+    extraComponent.RelativeLocation={X=0,Y=0,Z=0};E.preview.refresh();UI.refresh()
+    structure(nil,nil);palExp(44,48);torch(63,69)
+    assert(row('structureRow').visibility==1,'no second record hides the structure row')
+    extraComponent.RelativeLocation=extra;E.preview.refresh();UI.refresh();structure(63,69);structureRow(63,69)
+end
 -- The setting 0 switches the torch off on the wire too.
 store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
-    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=0,maxPalExpBonusPercent=140})
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=0,maxPalExpBonusPercent=140,maxStructureHealthBonusPercent=200})
 store=settingsFactory('',Range,{},fs)
 complete(publish());assert(component.RelativeScale3D.Y<9409);torch(nil,nil);values('palboxRow',24,26);palExp(44,48)
 store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
-    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=0})
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=0,maxStructureHealthBonusPercent=200})
 store=settingsFactory('',Range,{},fs)
-complete(publish());assert(component.RelativeScale3D.X<46080,'Pal EXP 0 is off on the wire');palExp(nil,nil);torch(63,69)
+complete(publish());assert(component.RelativeScale3D.X<46080,'Pal EXP 0 is off on the wire');palExp(nil,nil);torch(63,69);structure(63,69)
 store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
-    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=140})
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=140,maxStructureHealthBonusPercent=0})
+store=settingsFactory('',Range,{},fs)
+complete(publish());assert(extraComponent.RelativeLocation.X==0,'structure health 0 is off on the wire');structure(nil,nil);palExp(44,48)
+store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=140,maxStructureHealthBonusPercent=200})
 store=settingsFactory('',Range,{},fs)
 complete(publish());torch(63,69)
 
@@ -248,6 +276,7 @@ server.config.resetToVanilla=true
 complete(publish())
 assert(component.RelativeScale3D.Y<9409,'reset publishes no torch cap');torch(nil,nil)
 assert(component.RelativeScale3D.X<46080,'reset publishes no Pal EXP cap');palExp(nil,nil)
-for _,key in ipairs({'rangeRow','chestRow','palboxRow','torchRow','palExpRow'}) do assert(row(key).visibility==1,'reset hides '..key) end
+assert(extraComponent.RelativeLocation.X==0,'reset publishes no structure health cap');structure(nil,nil)
+for _,key in ipairs({'rangeRow','chestRow','palboxRow','torchRow','palExpRow','structureRow'}) do assert(row(key).visibility==1,'reset hides '..key) end
 assert(remote.AreaRange==3500 and server.runtime.apply(remote)==false,'client never gains authority')
 print('PASS: persisted server policy through real runtime/preview/UI, 24 delivery orders, reopen, localization, idle and reset')

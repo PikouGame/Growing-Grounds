@@ -98,6 +98,16 @@ Configuration
   and a Pal is counted from the moment it is seen at a base. Earned EXP stays after
   a reset or removal. config.lua takes any whole percent from 0 to 350; the World
   Settings slider moves in steps of 5. A config.lua without this line uses 70.
+- maxStructureHealthBonusPercent=350: extra HP of the structures of a base at the last
+  base level (0..1000%; 0 turns it off). The bonus is spread evenly from level 1: with
+  350, +10% at level 1, +100% at level 10 and +350% at level 35 (HP x4.5). Every
+  structure that belongs to one of your bases gets native max HP x (100 + bonus) / 100,
+  following the level of its base; its current HP keeps the same share, so a structure
+  at half HP stays at half HP when the bonus changes. Structures outside a base keep
+  their native HP. The server alone decides it; the game saves HP as a share of the
+  maximum, so removing the mod or resetting gives every structure its native HP at the
+  same share. config.lua takes any whole percent from 0 to 1000; the World Settings
+  slider moves in steps of 10. A config.lua without this line uses 350.
 - resetToVanilla=false: see removal instructions before changing this.
 - upgradeAnimation=true: enables the automatic upgrade celebration.
 - upgradeRibbon=true: enables glow effects; false disables both wave and rise.
@@ -106,7 +116,7 @@ Configuration
 
 
 Local/co-op hosts can change the range gain/cap, chest cap, Palbox starting/total
-counts, torch bonus and base Pal EXP bonus beside native base/building controls in custom World Settings. Values save per world after native confirmation, in world-settings.ini.
+counts, torch bonus, base Pal EXP bonus and structure health bonus beside native base/building controls in custom World Settings. Values save per world after native confirmation, in world-settings.ini.
 Dedicated servers use config.lua defaults unless that host has a per-world
 sidecar override. Server settings always control gameplay and the next-value UI.
 

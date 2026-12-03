@@ -12,6 +12,7 @@ return function(E)
         PalMasterDataTableAccess_BaseCampLevelData='/Script/Pal.PalMasterDataTableAccess_BaseCampLevelData',
         PalMapObjectItemChestModel='/Script/Pal.PalMapObjectItemChestModel',
         PalMapObjectTorchModel='/Script/Pal.PalMapObjectTorchModel',
+        PalMapObjectModel='/Script/Pal.PalMapObjectModel',
         PalMapObjectPalFoodBoxModel='/Script/Pal.PalMapObjectPalFoodBoxModel',
         PalGroupGuild='/Script/Pal.PalGroupGuild',
         PalPlayerState='/Script/Pal.PalPlayerState',

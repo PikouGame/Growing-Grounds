@@ -47,8 +47,8 @@ assert(O.find('Utility')==replacement and counts.Utility==2,'invalid static wrap
 assert(O.find('LateClass')==nil)
 paths.LateClass=obj('LateClass')
 assert(O.find('LateClass')==paths.LateClass,'missing classes are not cached permanently')
-O.all('PalMapObjectModel');O.all('PalMapObjectModel')
-assert(counts.PalMapObjectModel==2,'untracked infrequent queries keep their original semantics')
+O.all('PalMapObjectConvertItemModel');O.all('PalMapObjectConvertItemModel')
+assert(counts.PalMapObjectConvertItemModel==2,'untracked infrequent queries keep their original semantics')
 NotifyOnNewObject=function() error('native registration unavailable') end
 local fallback=make(E);fallback.install()
 fallback.all('PalBaseCampModel');fallback.all('PalBaseCampModel')

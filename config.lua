@@ -29,6 +29,11 @@ return {
     -- Spread evenly over the levels from level 1: with 70, +2% per level, +70% at level 35.
     -- Only the Pals assigned to a base: never the player, never the Pals in the party.
     maxPalExpBonusPercent = 70,
+    -- Extra HP of the structures of a base at the last base level (0..1000%; default 350; 0 = off).
+    -- Any whole percent here; the World Settings slider moves in steps of 10.
+    -- Spread evenly over the levels from level 1: with 350, +10% per level, +350% at level 35 (HP x4.5).
+    -- Damage keeps its share: a structure at half HP stays at half HP when the bonus changes.
+    maxStructureHealthBonusPercent = 350,
     -- To uninstall cleanly: set true on the SERVER, restart, load the world,
     -- wait for the chest reset in UE4SS.log; every player must also empty their
     -- bonus Palbox boxes and recover the native box count. See INSTALL.txt.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>Structure health: a brick wall with a plus</title>
+  <g fill="#fff">
+    <path d="M1 11h10v3H1zM12 11h11v3H12zM1 15h5v3H1zM7 15h10v3H7zM18 15h5v3h-5zM1 19h10v3H1zM12 19h11v3H12z"/>
+    <path d="M15 1h3v3h3v3h-3v3h-3V7h-3V4h3z"/>
+  </g>
+</svg>
