@@ -98,7 +98,7 @@ server.runtime=runtimeFactory(server)
 server.preview=previewFactory(server)
 E.range=Range
 E.config={growthPercentPerLevel=20,maxRangeBonusPercent=300,maxChestBonusSlots=42,
-    startingPalboxBoxes=96,maxPalboxBoxes=96,maxTorchBonusPercent=1000} -- deliberately incompatible local defaults
+    startingPalboxBoxes=96,maxPalboxBoxes=96,maxTorchBonusPercent=1000,maxPalExpBonusPercent=350} -- deliberately incompatible local defaults
 E.objects=objects(remote,clientBox)
 E.runtime=runtimeFactory(E)
 E.preview=previewFactory(E)
@@ -151,6 +151,17 @@ local function torchRow(current,following)
     assert(reward.visibility==4 and reward.Text_Num_Pre.value==current..'%' and reward.Text_Num_Aft.value==following..'%','torch row '..current)
 end
 torchRow(100,110)
+-- Pal EXP likewise: the server's default 70 over 35 levels, +2% a level, never the client's own 350.
+local function palExp(current,following)
+    local snapshot=E.runtime.snapshot(remote)
+    assert(snapshot.palExpCurrent==current and snapshot.palExpNext==following,
+        'Pal EXP '..tostring(snapshot.palExpCurrent)..'/'..tostring(snapshot.palExpNext)..' expected '..tostring(current)..'/'..tostring(following))
+end
+local function palExpRow(current,following)
+    local reward=row('palExpRow')
+    assert(reward.visibility==4 and reward.Text_Num_Pre.value==current..'%' and reward.Text_Num_Aft.value==following..'%','Pal EXP row '..current)
+end
+palExp(20,22);palExpRow(20,22)
 host.level=11
 local upgraded=publish()
 local orders=0
@@ -165,8 +176,10 @@ local function permutations(prefix,remaining)
             if palbox.visibility==4 then assert(palbox.Text_Num_Pre.value=='5','never invent local Palbox totals') end
             local partial=E.runtime.snapshot(remote).torchCurrent
             assert(partial==nil or partial==100 or partial==110,'never paint a guessed torch value, got '..tostring(partial))
+            local exp=E.runtime.snapshot(remote).palExpCurrent
+            assert(exp==nil or exp==20 or exp==22,'never paint a guessed Pal EXP value, got '..tostring(exp))
         end
-        values('rangeRow',40,44);values('chestRow',5,6);values('palboxRow',5,6);torch(110,120)
+        values('rangeRow',40,44);values('chestRow',5,6);values('palboxRow',5,6);torch(110,120);palExp(22,24)
         orders=orders+1;return
     end
     for i,field in ipairs(remaining) do
@@ -180,7 +193,7 @@ permutations({},fields);assert(orders==24)
 
 -- Persist and reload a server policy without changing the base's level.
 store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
-    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200})
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=140})
 store=settingsFactory('',Range,{},fs)
 local changed=publish()
 deliver(changed,'location') -- mismatched radius: keep the last coherent menu
@@ -192,6 +205,7 @@ deliver(changed,'scale');deliver(changed,'radius')
 values('rangeRow',70,77);values('chestRow',12,14);values('palboxRow',24,26)
 torch(63,69) -- round(200*11/35), round(200*12/35)
 torchRow(63,69)
+palExp(44,48);palExpRow(44,48) -- 140*11/35, 140*12/35
 fixture.setLanguage('fr');UI.refresh()
 values('rangeRow',70,77);values('palboxRow',24,26)
 local created,writes,prepasses=fixture.counters()
@@ -207,19 +221,33 @@ do
     torch(nil,nil);values('palboxRow',24,26)
     component.RelativeScale3D=scale;E.preview.refresh();UI.refresh();torch(63,69)
 end
+-- An older server (scale.X <= 40001) carries no Pal EXP cap: absent, the rest unchanged.
+do
+    local scale=component.RelativeScale3D
+    assert(scale.X>=46080,'the new publish carries the Pal EXP cap')
+    component.RelativeScale3D={X=scale.X%46080,Y=scale.Y,Z=scale.Z};E.preview.refresh();UI.refresh()
+    palExp(nil,nil);torch(63,69);values('palboxRow',24,26)
+    assert(row('palExpRow').visibility==1,'no Pal EXP cap hides the row')
+    component.RelativeScale3D=scale;E.preview.refresh();UI.refresh();palExp(44,48);palExpRow(44,48)
+end
 -- The setting 0 switches the torch off on the wire too.
 store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
-    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=0})
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=0,maxPalExpBonusPercent=140})
 store=settingsFactory('',Range,{},fs)
-complete(publish());assert(component.RelativeScale3D.Y<9409);torch(nil,nil);values('palboxRow',24,26)
+complete(publish());assert(component.RelativeScale3D.Y<9409);torch(nil,nil);values('palboxRow',24,26);palExp(44,48)
 store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
-    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200})
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=0})
+store=settingsFactory('',Range,{},fs)
+complete(publish());assert(component.RelativeScale3D.X<46080,'Pal EXP 0 is off on the wire');palExp(nil,nil);torch(63,69)
+store.save(worldId,{growthPercentPerLevel=7,maxRangeBonusPercent=140,maxChestBonusSlots=42,
+    startingPalboxBoxes=8,maxPalboxBoxes=64,maxTorchBonusPercent=200,maxPalExpBonusPercent=140})
 store=settingsFactory('',Range,{},fs)
 complete(publish());torch(63,69)
 
 server.config.resetToVanilla=true
 complete(publish())
 assert(component.RelativeScale3D.Y<9409,'reset publishes no torch cap');torch(nil,nil)
-for _,key in ipairs({'rangeRow','chestRow','palboxRow','torchRow'}) do assert(row(key).visibility==1,'reset hides '..key) end
+assert(component.RelativeScale3D.X<46080,'reset publishes no Pal EXP cap');palExp(nil,nil)
+for _,key in ipairs({'rangeRow','chestRow','palboxRow','torchRow','palExpRow'}) do assert(row(key).visibility==1,'reset hides '..key) end
 assert(remote.AreaRange==3500 and server.runtime.apply(remote)==false,'client never gains authority')
 print('PASS: persisted server policy through real runtime/preview/UI, 24 delivery orders, reopen, localization, idle and reset')

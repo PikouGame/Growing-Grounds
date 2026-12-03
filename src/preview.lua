@@ -7,6 +7,9 @@
 -- Total-cap scale stores maximum radius, packed start/end/torch cap and a repeated revision.
 -- Scale.Y = start + 97*maximum + 9409*torchCap (third radix digit; an older server
 -- sends Y < 9409, which reads as no torch cap and is never inferred locally).
+-- Scale.X = 100*maximumPercent + 46080*palExpCap (an older server sends X <= 40001,
+-- which reads as no Pal EXP cap; 46080*351 stays below 2^24, and the range maximum
+-- keeps room up to +360%).
 -- Split replication never borrows the client's own settings.
 return function(E)
     local P = {}
@@ -20,6 +23,12 @@ return function(E)
     -- A 7-bit revision changes with either policy or preview. All stamps < 2^24.
     local TOTAL_RADIX, REVISIONS = 97, 128
     local TORCH_RADIX = TOTAL_RADIX * TOTAL_RADIX
+    local EXP_RADIX = 46080
+    assert((100+E.range.limits.maxRangeBonusPercent)*100+1 < EXP_RADIX
+        and EXP_RADIX*(E.range.limits.maxPalExpBonusPercent+1) < 2^24, 'Pal EXP cap does not fit the preview')
+    local function maximumField(value)
+        return value>=9999 and value<=(100+E.range.limits.maxRangeBonusPercent)*100+1
+    end
     local componentPath='/Script/Engine.SceneComponent'
     local function find(path) return E.objects.find(path) end
     local function finite(n) return type(n)=='number' and n==n and math.abs(n)<math.huge end
@@ -105,8 +114,12 @@ return function(E)
                 if start>=1 and maximum>=start and maximum<=E.range.limits.maxPalboxBoxes then
                     value.palboxStart,value.palboxMaximum=start,maximum
                 end
-                if scale.X>=9999 and scale.X<=(100+E.range.limits.maxRangeBonusPercent)*100+1 then
-                    value.maximumPercent=scale.X/100
+                -- The Pal EXP cap is the radix digit above the range maximum.
+                local exp=math.floor(scale.X/EXP_RADIX)
+                local rest=scale.X-exp*EXP_RADIX
+                if exp>=1 and exp<=E.range.limits.maxPalExpBonusPercent then value.palExpCap=exp end
+                if exp>=0 and exp<=E.range.limits.maxPalExpBonusPercent and maximumField(rest) then
+                    value.maximumPercent=rest/100
                 end
             end
         elseif value and scale and finite(scale.X) and finite(scale.Y) and finite(scale.Z)
@@ -121,7 +134,8 @@ return function(E)
         if not value then return end
         return table.concat({value.level,value.current,tostring(value.nextPercent),
             tostring(value.rangeEnabled),tostring(value.chestCap),tostring(value.palboxCap),
-            tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap)},':')
+            tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap),
+            tostring(value.palExpCap)},':')
     end
     function P.read(model,baseline,level,radius)
         -- Policy remains server-authored during split replication. The UI must
@@ -131,11 +145,11 @@ return function(E)
             return nil,value,true
         end
         local id=guid(model:GetId())
-        local signature=table.concat({level,value.current,tostring(value.nextPercent),tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap)},':')
+        local signature=table.concat({level,value.current,tostring(value.nextPercent),tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap),tostring(value.palExpCap)},':')
         if reported[id]~=signature then
             reported[id]=signature
-            E.log(string.format('received server preview: level=%d current=%.2f next=%s maximum=%s Palbox=%s..%s torch=%s',
-                level,value.current,tostring(value.nextPercent),tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap)))
+            E.log(string.format('received server preview: level=%d current=%.2f next=%s maximum=%s Palbox=%s..%s torch=%s Pal EXP=%s',
+                level,value.current,tostring(value.nextPercent),tostring(value.maximumPercent),tostring(value.palboxStart),tostring(value.palboxMaximum),tostring(value.torchCap),tostring(value.palExpCap)))
         end
         return value.nextPercent,value
     end
@@ -192,6 +206,12 @@ return function(E)
             assert(finite(torch) and torch%1==0 and torch>=0 and torch<=E.range.limits.maxTorchBonusPercent,'Invalid torch cap')
             packedTotal=packedTotal+TORCH_RADIX*torch
         end
+        local packedMaximum=maximumPercent and maximumPercent*100 or 0
+        if totalPolicy then
+            local exp=bonuses.palExpCap or 0
+            assert(finite(exp) and exp%1==0 and exp>=0 and exp<=E.range.limits.maxPalExpBonusPercent,'Invalid Pal EXP cap')
+            packedMaximum=packedMaximum+EXP_RADIX*exp
+        end
         if totalPolicy then
             local revision=prior and prior.totalRevision or 0
             if prior and (prior.totalRevision==nil or prior.level~=model:GetLevel()
@@ -199,7 +219,7 @@ return function(E)
                     or math.abs((prior.nextPercent and prior.nextPercent*100 or -100)-location.Y)>0.01
                     or prior.rangeEnabled~=bonuses.rangeEnabled or prior.chestCap~=bonuses.chestCap
                     or not priorScale or priorScale.Y~=packedTotal
-                    or math.abs(priorScale.X-(maximumPercent and maximumPercent*100 or 0))>0.01) then
+                    or math.abs(priorScale.X-packedMaximum)>0.01) then
                 revision=(revision+1)%REVISIONS
             end
             location.Z=-(1+model:GetLevel()+(MAX_LEVEL+1)*
@@ -212,7 +232,7 @@ return function(E)
                 maximumPercent<=100+E.range.limits.maxRangeBonusPercent+0.0001,'Invalid maximum preview')
             scale={X=maximumPercent*100,Y=location.X,Z=location.Z}
         end
-        if totalPolicy then scale={X=maximumPercent and maximumPercent*100 or 0,Y=packedTotal,Z=location.Z} end
+        if totalPolicy then scale={X=packedMaximum,Y=packedTotal,Z=location.Z} end
         local state=marker[id]
         local component=state and state.component
         if not E.valid(component) or component:GetFullName()~=state.path then

@@ -16,7 +16,7 @@ do
     local defaults=Range.settings()
     local Texts=dofile(root..'src/texts.lua')
     local fields=Range.settingFields()
-    assert(#fields==6,'six canonical world settings')
+    assert(#fields==7,'seven canonical world settings')
     for _,spec in ipairs(fields) do
         assert(shipped[spec.key]==spec.default and defaults[spec.key]==spec.default,
             'editable config and runtime defaults disagree for '..spec.key)
@@ -810,6 +810,7 @@ do
     local policy=runtime.bonuses(base)
     assert(policy.totalPolicy and policy.palboxStart==1 and policy.palboxMaximum==16)
     assert(policy.torchCap==350 and snap.torchCurrent==180 and snap.torchNext==190,'torch from the policy cap and the level table')
+    assert(policy.palExpCap==70 and snap.palExpCurrent==36 and snap.palExpNext==38,'Pal EXP from the policy cap and the level table')
     base.authority=false
     E.config={startingPalboxBoxes=64,maxPalboxBoxes=96}
     E.preview={read=function() return 156,{palboxStart=1,palboxMaximum=16} end}
@@ -819,6 +820,11 @@ do
     assert(runtime.snapshot(base).torchCurrent==26 and runtime.snapshot(base).torchNext==27,'client uses the replicated torch cap')
     E.preview={read=function() return nil,{torchCap=50},true end}
     assert(runtime.snapshot(base).torchCurrent==nil,'pending level/radius does not show a torch value')
+    assert(runtime.snapshot(base).palExpCurrent==nil,'no replicated Pal EXP cap: absent, never the local one')
+    E.preview={read=function() return 156,{palExpCap=35} end}
+    assert(runtime.snapshot(base).palExpCurrent==18 and runtime.snapshot(base).palExpNext==19,'client uses the replicated Pal EXP cap')
+    E.preview={read=function() return nil,{palExpCap=35},true end}
+    assert(runtime.snapshot(base).palExpCurrent==nil,'pending level/radius does not show a Pal EXP value')
     E.preview={read=function() return 156,{palboxStart=1,palboxMaximum=16} end}
     E.preview={read=function() return nil,{palboxStart=1,palboxMaximum=16},true end}
     assert(runtime.snapshot(base).palboxCurrent==nil,'pending level/radius does not show stale totals')
@@ -827,6 +833,33 @@ do
     base.authority=true;E.config.resetToVanilla=true
     assert(runtime.snapshot(base).palboxCurrent==nil,'reset hides the capacity reward')
     assert(runtime.bonuses(base).torchCap==0 and runtime.snapshot(base).torchCurrent==nil,'reset gives the native burn time')
+    assert(runtime.bonuses(base).palExpCap==0 and runtime.snapshot(base).palExpCurrent==nil,'reset gives no Pal EXP bonus')
     FindAllOf,E.config,E.preview=priorAll,priorConfig,priorPreview
 end
 print('PASS: total reward values, server policy, split-state hiding, legacy and reset semantics')
+
+-- Pal EXP: +2% per base level by default, +70% at level 35; whole percents; 0 switches it off.
+assert(Range.limits.maxPalExpBonusPercent==350)
+do
+    local field
+    for _,spec in ipairs(Range.settingFields()) do if spec.key=='maxPalExpBonusPercent' then field=spec end end
+    assert(field and field.default==70 and field.min==0 and field.max==350 and field.step==5 and field.display=='+%g%%')
+    assert(#Range.settingFields()==7 and Range.settingFields()[7].key=='maxPalExpBonusPercent','the last row of the menu')
+end
+assert(Range.settings().maxPalExpBonusPercent==70)
+assert(Range.settings({maxPalExpBonusPercent=0}).maxPalExpBonusPercent==0,'0 switches the Pal EXP bonus off')
+assert(Range.settings({maxPalExpBonusPercent=5000}).maxPalExpBonusPercent==350)
+assert(Range.settings({maxPalExpBonusPercent=-40}).maxPalExpBonusPercent==0)
+assert(Range.settings({maxPalExpBonusPercent=72.6}).maxPalExpBonusPercent==73,'any whole percent from config.lua')
+for _,bad in ipairs({0/0,math.huge,'70',true}) do
+    assert(Range.settings({maxPalExpBonusPercent=bad}).maxPalExpBonusPercent==70,'unusable value falls back to the default')
+end
+assert(Range.settings({maxTorchBonusPercent=200}).maxPalExpBonusPercent==70,'older sections keep the Pal EXP default')
+for level=1,35 do assert(Range.palExpBonus(level,70,35)==2*level,'+2% at level '..level) end
+assert(Range.palExpBonus(1,70)==2 and Range.palExpBonus(35,70)==70,'the game maximum level defaults to 35')
+assert(Range.palExpBonus(11,200,35)==63 and Range.palExpBonus(12,200,35)==69,'rounded to the nearest percent')
+assert(Range.palExpBonus(1,0,35)==0 and Range.palExpBonus(35,350,35)==350 and Range.palExpBonus(40,350,35)==350)
+for _,bad in ipairs({-1,351,1.5,math.huge,0/0,'70'}) do assert(not pcall(Range.palExpBonus,1,bad,35),'cap '..tostring(bad)) end
+for _,bad in ipairs({0,-1,1.5,math.huge,0/0,'8'}) do assert(not pcall(Range.palExpBonus,bad,70,35),'level '..tostring(bad)) end
+assert(Range.torchBonus(1,1000,35)==29,'the shared formula still bounds the torch by its own limit')
+print('PASS: Pal EXP setting bounds, +2% per level to +70%, rounding, limits and bad input')

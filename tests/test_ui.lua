@@ -227,6 +227,12 @@ local function gridRows()
     end
     return list
 end
+-- The rows on screen: a parked (collapsed) row keeps its last scale and takes no part in the layout.
+local function liveRows()
+    local list={}
+    for _,reward in ipairs(gridRows()) do if reward.visibility~=1 then list[#list+1]=reward end end
+    return list
+end
 local function current() return gridRows()[3] end -- the range row, first of ours
 local function rowTitled(title)
     -- The newest match.
@@ -259,7 +265,7 @@ if ...=='fixture' then
 end
 UI.refresh()
 assert(created==1 and #gridRows()==3 and constructed==4, 'exactly one row and two number/percent groups')
-assert(#parent.children==3 and grids==3 and stacks==3,'three grid boxes in the game box; native and range rows restyled once each')
+assert(#parent.children==4 and grids==4 and stacks==3,'four grid boxes in the game box; native and range rows restyled once each')
 local w=current()
 assert(w.Text_Efefct.value=='Base Range Bonus' and w.Image_Icon.texture==texture)
 assert(w.Text_Num_Pre.value=='45' and w.Text_Num_Aft.value=='50')
@@ -667,10 +673,37 @@ before=created;snapshot.torchCurrent=10;snapshot.torchNext=20;UI.refresh()
 assert(created==before+1 and rewardSection.Slot.position.Y==torchY,'reenabling reconstructs one torch row and restores the height')
 print('PASS: torch row percentages, plateau, maximum, localization, disable/enable and reconstruction')
 
--- The grid: three GG boxes of two Fill cells in the game's box, order Pal | Bases, Range | Chest,
--- Palbox | Torch; disabled rows reflow; the section never rises above the 4th task slot.
-local function setRows(range,chest,palbox,torchOn)
+-- The fifth bonus, Pal EXP, is a whole percent like the torch, in its own fourth grid row.
+language='en';snapshot.atMaximum=false;snapshot.palExpCurrent=22;snapshot.palExpNext=24
+before=created;UI.refresh()
+local palExp=rowTitled(Texts.get('en').palExpRow)
+assert(palExp and created==before+1 and palExp.Image_Icon.texture==texture)
+assert(palExp.visibility==4 and palExp.Text_Num_Pre.value=='22%' and palExp.Text_Num_Aft.value=='24%','Pal EXP shows percentages')
+assert(rewardSection.Slot.position.Y+rewardSection.Slot.size.Y==300,'Pal EXP row keeps the separator fixed')
+assert(palExp.SizeBox_Aft.WidthOverride==nativeBase.SizeBox_Aft.WidthOverride,'Pal EXP shares the value columns')
+for _,culture in ipairs({'en','fr','de','ja'}) do
+    language=culture;UI.refresh()
+    assert(palExp.Text_Efefct.value==Texts.get(culture).palExpRow)
+    for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout({nativePal,nativeBase,palExp},728,dpi) end
+end
+language='en';UI.refresh()
+snapshot.palExpCurrent=70;snapshot.palExpNext=70;snapshot.atMaximum=true;UI.refresh()
+assert(palExp.Text_Num_Pre.value=='70%' and palExp.SizeBox_Aft.visibility==2,'at the maximum the next column is hidden')
+snapshot.atMaximum=false
+reconstruct(palExp)
+assert(palExp.Text_Efefct.value==Texts.get('en').palExpRow and palExp.Text_Num_Pre.value=='70%','a rebuilt Pal EXP row keeps its value')
+snapshot.palExpCurrent=nil;snapshot.palExpNext=nil;UI.refresh()
+assert(palExp.visibility==1,'no Pal EXP value (off, old server, pending) hides the row')
+snapshot.palExpCurrent=2;snapshot.palExpNext=4;UI.refresh()
+assert(palExp.visibility==4 and palExp.Text_Num_Pre.value=='2%' and palExp.Text_Num_Aft.value=='4%','level 1 starts at +2%')
+snapshot.palExpCurrent=nil;snapshot.palExpNext=nil;UI.refresh()
+print('PASS: Pal EXP row percentages, maximum, localization, disable/enable and reconstruction')
+
+-- The grid: four GG boxes of two Fill cells in the game's box, order Pal | Bases, Range | Chest,
+-- Palbox | Torch, Pal EXP; disabled rows reflow; the section never rises above the 4th task slot.
+local function setRows(range,chest,palbox,torchOn,expOn)
     snapshot.atMaximum=false
+    snapshot.palExpCurrent=expOn and 22 or nil;snapshot.palExpNext=expOn and 24 or nil
     snapshot.rangeEnabled=range
     snapshot.chestCurrent=chest and 9 or nil;snapshot.chestNext=chest and 10 or nil
     snapshot.palboxCurrent=palbox and 31 or nil;snapshot.palboxNext=palbox and 32 or nil
@@ -688,13 +721,15 @@ end
 local function titlesOf(list) local out={};for _,r in ipairs(list) do out[#out+1]=r.Text_Efefct.value end;return out end
 language='en';setRows(true,true,true,true)
 local all=gridRows()
-assert(#all==6 and all[1]==nativePal and all[2]==nativeBase,'natives come first')
+assert(#all==7 and all[7].visibility==1 and all[1]==nativePal and all[2]==nativeBase,'natives come first; the parked Pal EXP row is last')
 local en=Texts.get('en')
 assert(all[3].Text_Efefct.value==en.rangeRow and all[4].Text_Efefct.value==en.chestRow
     and all[5].Text_Efefct.value==en.palboxRow and all[6].Text_Efefct.value==en.torchRow,'declared order')
-assert(#parent.children==3 and parent.children[1]:GetFullName()=='Tree.GG_RewardRow1'
-    and parent.children[3]:GetFullName()=='Tree.GG_RewardRow3','three GG rows in the game box')
-for index,box in ipairs(parent.children) do
+assert(#parent.children==4 and parent.children[1]:GetFullName()=='Tree.GG_RewardRow1'
+    and parent.children[4]:GetFullName()=='Tree.GG_RewardRow4','four GG rows in the game box')
+assert(parent.children[4].visibility==1,'six rows leave the fourth grid row collapsed')
+for index=1,3 do
+    local box=parent.children[index]
     assert(box.visibility==4 and parent.children[index].Slot.Padding.Bottom==rowGapUnits,'rows are 32 high with 6 below')
     local cells={}
     for _,child in ipairs(box.children) do
@@ -711,7 +746,7 @@ assertSection(6)
 for _,culture in ipairs({'en','fr','ja','de'}) do
     language=culture;UI.refresh()
     for _,width in ipairs({728}) do
-        for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(gridRows(),width,dpi) end
+        for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(liveRows(),width,dpi) end
     end
 end
 language='en';UI.refresh()
@@ -737,9 +772,10 @@ UI.refresh()
 assert(shape()==before,'repainting after Construct does not move cells')
 -- Disabled rows reflow: 0..4 of ours enabled, every subset size, no holes.
 local subsets={{false,false,false,false},{true,false,false,false},{false,false,true,false},{false,true,true,false},
-    {true,true,true,false},{true,true,false,true},{false,true,true,true},{true,true,true,true}}
+    {true,true,true,false},{true,true,false,true},{false,true,true,true},{true,true,true,true},
+    {false,false,false,false,true},{true,false,true,false,true},{true,true,true,false,true},{true,true,true,true,true}}
 for _,subset in ipairs(subsets) do
-    setRows(subset[1],subset[2],subset[3],subset[4])
+    setRows(subset[1],subset[2],subset[3],subset[4],subset[5])
     local count=2
     for _,on in ipairs(subset) do if on then count=count+1 end end
     local rows=gridRows()
@@ -767,7 +803,7 @@ assert(rewardSection.Slot.position.Y==148 and rewardSection.Slot.size.Y==152 and
 for _,reward in ipairs(gridRows()) do
     if reward~=nativePal and reward~=nativeBase then assert(reward.visibility==1,'our rows are collapsed') end
 end
-assert(parent.children[2].visibility==1 and parent.children[3].visibility==1,'unused grid rows take no room')
+assert(parent.children[2].visibility==1 and parent.children[3].visibility==1 and parent.children[4].visibility==1,'unused grid rows take no room')
 -- A zero measurement is never committed: nothing moves until the line can be measured.
 setRows(false,false,false,false)
 local anyLine=lineOf(nativePal)
@@ -831,7 +867,7 @@ for tasks=0,4 do
     assert(expectedExtra(6,tasks)==6 and rewardSection.Slot.position.Y==142 and rewardSection.Slot.size.Y==158 and rowStack.Slot.size.Y==144,
         tasks..' tasks: three grid rows of 38 raise the section by 6, well within the clearance')
     for _,width in ipairs({728}) do
-        for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(gridRows(),width,dpi) end
+        for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(liveRows(),width,dpi) end
     end
 end
 -- Guard: a taller measured row (here 44) raises the section only until its title clears the shown tasks.
@@ -905,13 +941,31 @@ assert(shape()==idleShape and writes==idleWrites and prepasses==idlePrepasses
     and rewardSection.Slot.position.Y==idleY and nativePal.SizeBox_Aft.WidthOverride==idleW,'idle refresh with tasks is a no-op')
 print('PASS: native-height cells never raise the section (0..4 tasks); the clearance guard holds for tall rows (hidden, collapsed, tall, unreadable), refit when the task count changes, idle no-op')
 
+-- Seven rows are four grid rows of 38: 152, 44 more than the game's 108. DT_BaseCampTask shows at most three
+-- tasks, whose budget (104) holds the rise; four task slots (28) would clamp it, a case the game never shows.
+tallRows(nil);taskRows[1].height=72
+for index=1,4 do taskRows[index].visibility=4;taskRows[index].height=72 end
+setRows(true,true,true,true,true)
+assert(shownCount()==7 and gridRows()[7].Text_Efefct.value==Texts.get(language).palExpRow,'Pal EXP is the seventh cell')
+assert(parent.children[4].visibility==4 and parent.children[4].children[2].visibility==2,'the fourth grid row holds Pal EXP beside a filler')
+for tasks=0,3 do
+    setTasks(tasks);UI.refresh()
+    assertSection(7)
+    assert(expectedExtra(7,tasks)==44 and rewardSection.Slot.position.Y==104,tasks..' tasks: four grid rows raise the section by 44')
+    for _,dpi in ipairs({2/3,1,4/3}) do assertRewardLayout(liveRows(),728,dpi) end
+end
+setTasks(4);UI.refresh();assertSection(7)
+assert(expectedExtra(7,4)==28,'four task slots would clamp the rise at 28')
+setTasks(3);setRows(true,true,true,true,false);assertSection(6)
+print('PASS: seven rows fill a fourth grid row and rise 44 within the clearance of 0..3 tasks')
+
 -- A grid left in the tree by an earlier run is adopted; the section returns to its native frame.
 hook=nil
 UI=dofile(root..'src/ui.lua')(E,Runtime)
 setTasks(3)
 assert(rewardSection.Slot.position.Y<148,'the section is risen when the script reloads')
 UI.refresh()
-assert(grids==3,'the grid is adopted, not duplicated')
+assert(grids==4,'the grid is adopted, not duplicated')
 assert(rewardSection.Slot.position.Y==148-expectedExtra(6,3),'adopted: same fit as before the reload')
 setRows(false,false,false,false)
 assert(rewardSection.Slot.position.Y==148 and rewardSection.Slot.size.Y==152 and rowStack.Slot.size.Y==138,

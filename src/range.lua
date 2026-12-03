@@ -5,7 +5,7 @@ local Range = {}
 
 -- The one source of the setting maxima: clamps, sliders and the preview decoder derive from it.
 Range.limits = {growthPercentPerLevel=20,maxRangeBonusPercent=300, maxChestBonusSlots=42, maxPalboxBoxes=96,
-    maxTorchBonusPercent=1000}
+    maxTorchBonusPercent=1000, maxPalExpBonusPercent=350}
 Range.chestSlotStep = 6
 
 -- Canonical world settings in persistence/UI order. Historical migration and
@@ -23,6 +23,8 @@ local definitions = {
         format='%d', title='palboxCapTitle', tip='palboxCapTip'},
     {key='maxTorchBonusPercent', default=350, min=0, limit='maxTorchBonusPercent', step=10,
         format='%d', display='+%g%%', title='torchCapTitle', tip='torchCapTip'},
+    {key='maxPalExpBonusPercent', default=70, min=0, limit='maxPalExpBonusPercent', step=5,
+        format='%d', display='+%g%%', title='palExpCapTitle', tip='palExpCapTip'},
 }
 local byKey = {}
 for _, spec in ipairs(definitions) do byKey[spec.key] = spec end
@@ -82,8 +84,13 @@ function Range.settings(settings)
     local torch = settings.maxTorchBonusPercent
     if not finite(torch) then torch = byKey.maxTorchBonusPercent.default end
     torch = math.floor(math.max(byKey.maxTorchBonusPercent.min, math.min(limits.maxTorchBonusPercent, torch)) + 0.5)
+    -- EXP of the Pals working at a base: whole percent, 0 switches it off.
+    local exp = settings.maxPalExpBonusPercent
+    if not finite(exp) then exp = byKey.maxPalExpBonusPercent.default end
+    exp = math.floor(math.max(byKey.maxPalExpBonusPercent.min, math.min(limits.maxPalExpBonusPercent, exp)) + 0.5)
     return {growthPercentPerLevel=growth, maxRangeBonusPercent=math.max(byKey.maxRangeBonusPercent.min, math.min(limits.maxRangeBonusPercent, cap)),
-        maxChestBonusSlots=slots, startingPalboxBoxes=start, maxPalboxBoxes=maximum, maxTorchBonusPercent=torch}
+        maxChestBonusSlots=slots, startingPalboxBoxes=start, maxPalboxBoxes=maximum, maxTorchBonusPercent=torch,
+        maxPalExpBonusPercent=exp}
 end
 
 -- A cap spread evenly over the game's base levels: level 1 gives 0, the last
@@ -126,18 +133,27 @@ function Range.palboxTotal(level, settings, maxLevel)
     return policy.startingPalboxBoxes + spread(policy.maxPalboxBoxes-policy.startingPalboxBoxes, level, maxLevel)
 end
 
--- Torch burn-time bonus in percent at a base level. Unlike spread() it counts
--- from level 1: the cap is divided over all maxLevel levels, so level 1 already
--- gives cap/maxLevel and the last level gives the whole cap. A replicated cap is
--- server-authored, so it is only bounded, never snapped to the settings step.
-function Range.torchBonus(level, cap, maxLevel)
+-- A percent cap shared over all maxLevel levels counting from level 1: level 1
+-- already gives cap/maxLevel and the last level gives the whole cap (with 70 over
+-- 35 levels, +2% per level). A replicated cap is server-authored, so it is only
+-- bounded, never snapped to the settings step.
+local function share(level, cap, maxLevel, limit, name)
     validLevel(level)
-    assert(finite(cap) and cap >= 0 and cap % 1 == 0 and cap <= Range.limits.maxTorchBonusPercent,
-        'invalid torch bonus cap')
+    assert(finite(cap) and cap >= 0 and cap % 1 == 0 and cap <= limit, 'invalid '..name..' bonus cap')
     if not (finite(maxLevel) and maxLevel >= 1 and maxLevel % 1 == 0) then maxLevel = 35 end
     if level >= maxLevel then return cap end
     -- Integer numerators keep an exact half rounding up.
     return math.min(cap, math.floor((2 * cap * level + maxLevel) / (2 * maxLevel)))
+end
+
+-- Torch burn-time bonus in percent at a base level.
+function Range.torchBonus(level, cap, maxLevel)
+    return share(level, cap, maxLevel, Range.limits.maxTorchBonusPercent, 'torch')
+end
+
+-- EXP bonus in percent for the Pals working at a base of this level.
+function Range.palExpBonus(level, cap, maxLevel)
+    return share(level, cap, maxLevel, Range.limits.maxPalExpBonusPercent, 'Pal EXP')
 end
 
 function Range.radius(originalRadius, level, settings)

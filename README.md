@@ -144,7 +144,7 @@ not receive extra growth; other nearby bases may reach a lower cap.
 ## Configuration
 
 Gameplay options: `growthPercentPerLevel`, `maxRangeBonusPercent`, `maxChestBonusSlots`,
-`startingPalboxBoxes`, `maxPalboxBoxes`, `maxTorchBonusPercent`, `resetToVanilla`.
+`startingPalboxBoxes`, `maxPalboxBoxes`, `maxTorchBonusPercent`, `maxPalExpBonusPercent`, `resetToVanilla`.
 Visual options: `upgradeAnimation`, `upgradeWave`, `upgradeRibbon`,
 `upgradeEffectHeight` (centimetres).
 

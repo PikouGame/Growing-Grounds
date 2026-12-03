@@ -50,7 +50,8 @@ return function(E)
             chestCap=E.config.resetToVanilla and 0 or policy.maxChestBonusSlots,
             palboxStart=not E.config.resetToVanilla and policy.startingPalboxBoxes or nil,
             palboxMaximum=not E.config.resetToVanilla and policy.maxPalboxBoxes or nil,
-            torchCap=E.config.resetToVanilla and 0 or policy.maxTorchBonusPercent}
+            torchCap=E.config.resetToVanilla and 0 or policy.maxTorchBonusPercent,
+            palExpCap=E.config.resetToVanilla and 0 or policy.maxPalExpBonusPercent}
     end
     function R.updatePlacement(context)
         local settings = utility():GetGameSetting(context)
@@ -158,6 +159,11 @@ return function(E)
         local function torch(at)
             return not previewPending and torchCap and torchCap>0 and E.range.torchBonus(at,torchCap,maximum) or nil
         end
+        -- The Pal EXP cap rides the scale field with the range maximum: gated alike.
+        local palExpCap=bonuses and bonuses.palExpCap
+        local function palExp(at)
+            return not previewPending and palExpCap and palExpCap>0 and E.range.palExpBonus(at,palExpCap,maximum) or nil
+        end
         return {
             level=level, maximum=maximum, radius=radius, baseline=baseline,
             currentPercent=radius / baseline * 100,
@@ -171,6 +177,8 @@ return function(E)
             palboxNext=palbox(math.min(level+1,maximum)),
             torchCurrent=torch(level),
             torchNext=torch(math.min(level+1,maximum)),
+            palExpCurrent=palExp(level),
+            palExpNext=palExp(math.min(level+1,maximum)),
             atMaximum=level >= maximum, authority=authority,
         }
     end

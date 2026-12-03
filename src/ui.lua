@@ -14,7 +14,10 @@ return function(E, Runtime)
         {key='palbox', label='Palbox Boxes', text='palboxRow', icon='palbox-bonus.png'},
         -- Whole percent like the range row: the value text carries the sign-free '%'.
         {key='torch', label='Torch Burn Time', text='torchRow', icon='torch-bonus.png', suffix='%'},
+        {key='palExp', label='Pal EXP Bonus', text='palExpRow', icon='pal-exp-bonus.png', suffix='%'},
     }
+    -- Grid rows of two cells: Pals | bases, range | chests, Palbox | torches, Pal EXP.
+    local gridBoxes = 4
     -- Grid order: two native rows, then ours; two cells per row.
     local order={'pal','base'}
     for _,spec in ipairs(specs) do order[#order+1]=spec.key end
@@ -388,7 +391,7 @@ return function(E, Runtime)
         if E.valid(box) and box:GetFullName():find('GG_RewardRow', 1, true) then box = box:GetParent() end
         return box
     end
-    -- Three GG rows of two cells replace the vertical list of rewards in the game's own box.
+    -- Four GG rows of two cells replace the vertical list of rewards in the game's own box.
     -- A grid left in the tree by an earlier run of this script is adopted, not duplicated.
     local function buildGrid(screen, vertical, example)
         local grid = {vertical=vertical, boxes={}, gaps={}, visible={},
@@ -396,12 +399,12 @@ return function(E, Runtime)
         for index = 0, vertical:GetChildrenCount() - 1 do
             local child = vertical:GetChildAt(index)
             local number = tonumber(child:GetFullName():match('GG_RewardRow(%d)$'))
-            if number and number >= 1 and number <= 3 then grid.boxes[number] = child end
+            if number and number >= 1 and number <= gridBoxes then grid.boxes[number] = child end
         end
-        local adopted = #grid.boxes == 3
+        local adopted = #grid.boxes == gridBoxes
         grid.adopted = adopted
         if not adopted then grid.boxes = {} end
-        for index = 1, 3 do
+        for index = 1, gridBoxes do
             if adopted then
                 for place = 0, grid.boxes[index]:GetChildrenCount() - 1 do
                     local child = grid.boxes[index]:GetChildAt(place)
@@ -460,7 +463,7 @@ return function(E, Runtime)
         state.canLevelup=screen.CanLevelup
         local rows,signatures={pal=screen.WBP_IngameMenu_MissionLevelEffect,base=example},{}
         local enabled={pal=true,base=true,range=state.rangeEnabled~=false,chest=state.chestCurrent~=nil,
-            palbox=state.palboxCurrent~=nil,torch=state.torchCurrent~=nil}
+            palbox=state.palboxCurrent~=nil,torch=state.torchCurrent~=nil,palExp=state.palExpCurrent~=nil}
         for _,spec in ipairs(specs) do
             local row=findRow(grid,attached[key][spec.key])
             if not E.valid(row) then

@@ -89,6 +89,15 @@ Configuration
   decides it. A torch the game restores lit after a restart is extended once to the
   bonus time. config.lua takes any whole percent from 0 to 1000; the World Settings
   slider moves in steps of 10. A config.lua without this line uses 350.
+- maxPalExpBonusPercent=70: EXP bonus of the Pals working at a base, at the last
+  base level (0..350%; 0 turns it off). The bonus is spread evenly from level 1:
+  with 70, +2% at level 1, +22% at level 11 and +70% at level 35. Each time a Pal
+  assigned to one of your bases gains EXP, the server adds that bonus share to it,
+  following the level of the base the Pal works at; the next EXP the Pal earns
+  applies any level-up it is due. The player and the Pals in the party never get it,
+  and a Pal is counted from the moment it is seen at a base. Earned EXP stays after
+  a reset or removal. config.lua takes any whole percent from 0 to 350; the World
+  Settings slider moves in steps of 5. A config.lua without this line uses 70.
 - resetToVanilla=false: see removal instructions before changing this.
 - upgradeAnimation=true: enables the automatic upgrade celebration.
 - upgradeRibbon=true: enables glow effects; false disables both wave and rise.
@@ -97,7 +106,7 @@ Configuration
 
 
 Local/co-op hosts can change the range gain/cap, chest cap, Palbox starting/total
-counts and torch bonus beside native base/building controls in custom World Settings. Values save per world after native confirmation, in world-settings.ini.
+counts, torch bonus and base Pal EXP bonus beside native base/building controls in custom World Settings. Values save per world after native confirmation, in world-settings.ini.
 Dedicated servers use config.lua defaults unless that host has a per-world
 sidecar override. Server settings always control gameplay and the next-value UI.
 

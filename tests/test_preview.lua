@@ -414,3 +414,93 @@ do
         '0.2.2 loses the Palbox row and the outer boundary preview while a torch cap is set')
 end
 print('PASS: a 0.2.2 decoder still reads level, range and chest from a torch-cap publish and loses only Palbox and the outer boundary')
+
+-- Pal EXP cap: the radix digit above the range maximum in Scale.X, X = 100*maximum + 46080*cap.
+-- An older server (X <= 40001) leaves it absent, and nothing is read from local policy.
+local expCap
+local function publishExp(maximum,cap,torch)
+    expCap=cap
+    E.runtime.bonuses=function() return {totalPolicy=true,rangeEnabled=true,chestCap=18,palboxStart=32,palboxMaximum=64,
+        torchCap=torch or 350,palExpCap=expCap} end
+    server=true;boxes={totalHost};totals.refresh();totals.publish(totalHost,base,145,maximum);totals.finish()
+end
+local function scaleX() return tc.RelativeScale3D.X end
+for _,maximum in ipairs({100,123.45,200,400}) do
+    for _,cap in ipairs({0,1,5,70,349,350}) do
+        publishExp(maximum,cap)
+        assert(math.abs(scaleX()-(maximum*100+46080*cap))<0.001 and scaleX()<2^24,'exact radix digit above the range maximum')
+        value=readTotals(tc.RelativeLocation,tc.RelativeScale3D)
+        assert(value.palExpCap==(cap>0 and cap or nil),'Pal EXP cap round-trips, 0 reads as absent')
+        assert(math.abs(value.maximumPercent-maximum)<0.0001,'the range maximum survives the Pal EXP digit')
+        assert(value.torchCap==350 and value.palboxStart==32 and value.palboxMaximum==64 and value.level==9 and value.chestCap==18)
+    end
+end
+-- Without a range maximum (growth off or reset) the cap still travels alone.
+publishExp(nil,70)
+value=readTotals(tc.RelativeLocation,tc.RelativeScale3D)
+assert(scaleX()==46080*70 and value.palExpCap==70 and value.maximumPercent==nil)
+publishExp(200,nil)
+assert(scaleX()==20000,'a policy without a Pal EXP field publishes none')
+for _,bad in ipairs({-1,1.5,0/0,math.huge,351,2^23}) do
+    assert(not pcall(function() publishExp(200,bad) end),'refuse to publish Pal EXP cap '..tostring(bad))
+end
+-- Malformed replicated X: a digit past the limit or a remainder out of range drops what is wrong only.
+value=readTotals(tc.RelativeLocation,{X=46080*351+20000,Y=32+97*64,Z=tc.RelativeLocation.Z})
+assert(value.palExpCap==nil and value.maximumPercent==nil and value.palboxStart==32,'a digit past 350 is refused')
+value=readTotals(tc.RelativeLocation,{X=46080*70+5000,Y=32+97*64,Z=tc.RelativeLocation.Z})
+assert(value.palExpCap==70 and value.maximumPercent==nil,'a bad range maximum does not hide the Pal EXP cap')
+value=readTotals(tc.RelativeLocation,{X=46080*350+40000,Y=32+97*64,Z=tc.RelativeLocation.Z})
+assert(value.palExpCap==350 and value.maximumPercent==400,'the largest X decodes')
+-- An older server sends X <= 40001: absent, never inferred from this client's own cap.
+E.config={maxPalExpBonusPercent=350}
+value=readTotals(tc.RelativeLocation,{X=20000,Y=32+97*64,Z=tc.RelativeLocation.Z})
+assert(value.palExpCap==nil and value.maximumPercent==200)
+E.config=nil
+-- Split replication in both orders hides the cap, like the torch.
+publishExp(200,70)
+local expLocation,expScale=tc.RelativeLocation,tc.RelativeScale3D
+publishExp(200,140)
+assert(expLocation.Z~=tc.RelativeLocation.Z,'a Pal EXP-only change changes the coherent stamp')
+assert(readTotals(expLocation,tc.RelativeScale3D).palExpCap==nil,'scale arriving first hides the Pal EXP cap')
+assert(readTotals(tc.RelativeLocation,expScale).palExpCap==nil,'location arriving first hides the Pal EXP cap')
+assert(readTotals(tc.RelativeLocation,tc.RelativeScale3D).palExpCap==140)
+do
+    cc.RelativeLocation,cc.RelativeScale3D=tc.RelativeLocation,tc.RelativeScale3D
+    server=false;boxes={remote};client.refresh()
+    local before=client.revision(base)
+    publishExp(200,145)
+    cc.RelativeLocation,cc.RelativeScale3D=tc.RelativeLocation,tc.RelativeScale3D
+    server=false;boxes={remote};client.refresh()
+    assert(client.revision(base)~=before,'a Pal EXP-only change wakes the UI watcher')
+    local writes=updates
+    publishExp(200,145);publishExp(200,145)
+    assert(updates==writes,'no idle writes with a Pal EXP cap')
+end
+for i=1,260 do
+    publishExp(100+i%300,(i*5)%351,(i*10)%1001)
+    assert(math.abs(tc.RelativeLocation.Z)<2^24 and tc.RelativeLocation.Z%1==0 and scaleX()<2^24 and scaleY()<2^24)
+    local before=updates
+    publishExp(100+i%300,(i*5)%351,(i*10)%1001);assert(updates==before)
+end
+assert(#totalHost.components==1)
+print('PASS: Pal EXP cap as the Scale.X digit above the range maximum, old-server absence, malformed values, split orders, revision and no idle writes')
+
+-- What a 0.2.3 client keeps against a publish with a Pal EXP cap: everything but the maximum range preview
+-- (outer boundary), because Scale.X > 40001 fails its old bound. Without a Pal EXP cap the bytes are the old ones.
+do
+    local oldReader=dofile(root..'tests/fixtures/preview_0_2_3.lua')(E)
+    local function oldRead(cap)
+        publishExp(200,cap)
+        cc.RelativeLocation,cc.RelativeScale3D=tc.RelativeLocation,tc.RelativeScale3D
+        server=false;boxes={remote};oldReader.refresh()
+        return oldReader.read(base,3500,9,4900)
+    end
+    local nextPercent,policy,pending=oldRead(0)
+    assert(nextPercent==145 and not pending and policy.maximumPercent==200 and policy.torchCap==350 and policy.palboxStart==32,
+        'no Pal EXP cap: the 0.2.3 decoder reads everything')
+    nextPercent,policy,pending=oldRead(70)
+    assert(nextPercent==145 and not pending and policy.torchCap==350 and policy.palboxStart==32 and policy.palboxMaximum==64
+        and policy.chestCap==18 and policy.rangeEnabled,'0.2.3 keeps range, chest, Palbox and torch with a Pal EXP cap')
+    assert(policy.maximumPercent==nil and policy.palExpCap==nil,'0.2.3 loses only the outer boundary preview and has no Pal EXP row')
+end
+print('PASS: a 0.2.3 decoder keeps every row of a Pal EXP-cap publish and loses only the outer boundary preview')
