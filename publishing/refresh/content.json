@@ -24,19 +24,19 @@
     {
       "title": "Torches that last longer",
       "image": "growing-grounds-torch.png",
-      "alt": "Torch burn time: +350% at base level 35 by default, 4.5 times the native time, spread across the 35 base levels; +230% at level 23. The game's Base Level Reward screen at level 23 shows Torch Burn Time 230% to 240% beside the other rewards.",
+      "alt": "Torch burn time: +350% at base level 35 by default, 4.5 times the native time, spread across the 35 base levels; +230% at level 23. The game's Base Level Reward screen at level 23 shows Torch Burn Time 230% to 240%.",
       "text": "Torches inside your base burn longer as it levels up: by default +10% at level 1 and +350% at level 35, so a torch lasts 4.5 times its native time. The Torch, Wall Torches, Candle Stand, Fire Stand and Fireplaces count; lamps and campfires do not. Set the bonus at the last level anywhere from 0 to +1000%; 0 turns it off. The server decides it, so update the server and every client together."
     },
     {
       "title": "Pals that learn on the job",
       "image": "growing-grounds-palexp.png",
-      "alt": "Base Pal EXP bonus: +70% at base level 35 by default, spread across the 35 base levels; +48% at level 24. The game's Base Level Reward screen at level 24 shows Base Pal EXP 48% to 50% among eight rewards.",
+      "alt": "Base Pal EXP bonus: +70% at base level 35 by default, spread across the 35 base levels; +48% at level 24. The game's Base Level Reward screen at level 24 shows Base Pal EXP 48% to 50%.",
       "text": "The Pals working at a base earn more EXP as it levels up: by default +2% at level 1 and +70% at level 35, on top of what the game gives them for their work. EXP items give what the game gives, with no bonus. Set the bonus at the last level anywhere from 0 to +350%; 0 turns it off."
     },
     {
       "title": "Walls that hold",
       "image": "growing-grounds-structure.png",
-      "alt": "Structure HP bonus: +350% at base level 35 by default, 4.5 times the native HP, spread across the 35 base levels; +240% at level 24. The game's Base Level Reward screen at level 24 shows Structure Health 240% to 250% among eight rewards.",
+      "alt": "Structure HP bonus: +350% at base level 35 by default, 4.5 times the native HP, spread across the 35 base levels; +240% at level 24. The game's Base Level Reward screen at level 24 shows Structure Health 240% to 250%.",
       "text": "What you build inside a base gets more HP as it levels up: by default +10% at level 1 and +350% at level 35, so a structure has 4.5 times its native HP. A damaged structure keeps its share of health when its maximum grows. Set the bonus at the last level anywhere from 0 to +1000%; 0 turns it off."
     },
     {

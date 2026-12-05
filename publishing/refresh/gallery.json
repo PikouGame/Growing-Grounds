@@ -24,17 +24,17 @@
     {
       "file": "growing-grounds-torch.png",
       "title": "Torches that last longer",
-      "caption": "Torch burn time: +350% at base level 35 by default, 4.5 times the native time, spread across the 35 base levels; +230% at level 23. The game's Base Level Reward screen at level 23 shows Torch Burn Time 230% to 240% beside the other rewards."
+      "caption": "Torch burn time: +350% at base level 35 by default, 4.5 times the native time, spread across the 35 base levels; +230% at level 23. The game's Base Level Reward screen at level 23 shows Torch Burn Time 230% to 240%."
     },
     {
       "file": "growing-grounds-palexp.png",
       "title": "Pals that learn on the job",
-      "caption": "Base Pal EXP bonus: +70% at base level 35 by default, spread across the 35 base levels; +48% at level 24. The game's Base Level Reward screen at level 24 shows Base Pal EXP 48% to 50% among eight rewards."
+      "caption": "Base Pal EXP bonus: +70% at base level 35 by default, spread across the 35 base levels; +48% at level 24. The game's Base Level Reward screen at level 24 shows Base Pal EXP 48% to 50%."
     },
     {
       "file": "growing-grounds-structure.png",
       "title": "Walls that hold",
-      "caption": "Structure HP bonus: +350% at base level 35 by default, 4.5 times the native HP, spread across the 35 base levels; +240% at level 24. The game's Base Level Reward screen at level 24 shows Structure Health 240% to 250% among eight rewards."
+      "caption": "Structure HP bonus: +350% at base level 35 by default, 4.5 times the native HP, spread across the 35 base levels; +240% at level 24. The game's Base Level Reward screen at level 24 shows Structure Health 240% to 250%."
     },
     {
       "file": "growing-grounds-settings.png",
