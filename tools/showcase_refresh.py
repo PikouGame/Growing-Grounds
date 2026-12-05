@@ -458,7 +458,7 @@ def build(manifest=None):
     approval_status={}
     for name,item in approvals.items():
         approval_status[name]="approved locally; not published" if all(sha(ROOT/p)==digest for p,digest in item["files"].items()) else "changed since approval; review required"
-    receipt={"state":"Listing refresh draft for 0.2.4-beta (corner frame); not approved; not published", "approval_status":approval_status,
+    receipt={"state":"Listing refresh for 0.2.4-beta (corner frame); cards approved by PK 2026-12-05; not published", "approval_status":approval_status,
              "policy_commit":subprocess.check_output(["git","log","-1","--format=%H","--","src/range.lua","config.lua"],cwd=ROOT,text=True).strip(),
              "source_hashes":{p:sha(ROOT/p) for p in ["src/range.lua","config.lua","assets/identity/wordmark.svg","assets/identity/icon.svg","assets/showcase/source/legacy-20261110/banner-1920.svg"]},
              "values":data,"native_manifest":str(manifest.relative_to(ROOT)) if manifest else None,

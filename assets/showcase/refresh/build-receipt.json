@@ -1,10 +1,13 @@
 {
   "approval_status": {
-    "chests": "changed since approval; review required",
-    "palbox": "changed since approval; review required",
-    "range": "changed since approval; review required",
-    "settings": "changed since approval; review required",
-    "torch": "changed since approval; review required"
+    "banner": "approved locally; not published",
+    "chests": "approved locally; not published",
+    "palbox": "approved locally; not published",
+    "palexp": "approved locally; not published",
+    "range": "approved locally; not published",
+    "settings": "approved locally; not published",
+    "structure": "approved locally; not published",
+    "torch": "approved locally; not published"
   },
   "native_manifest": "assets/showcase/refresh/native.json",
   "native_manifest_sha256": "12050f2484747559ee915eeca68a420d5561b535cc969b9b1d44a5974554b6c3",
@@ -35,7 +38,7 @@
     "config.lua": "7b1124a09533c1eaea8948db146a51cd0afbd665e7201ce12973ca4bc45e2395",
     "src/range.lua": "fc19d6eb63f1e082c12ab2f749943da4fb1feb1821d2a385b90803f837992854"
   },
-  "state": "Listing refresh draft for 0.2.4-beta (corner frame); not approved; not published",
+  "state": "Listing refresh for 0.2.4-beta (corner frame); cards approved by PK 2026-12-05; not published",
   "values": {
     "chestSlotStep": 6.0,
     "exp": [
