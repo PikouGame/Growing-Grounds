@@ -128,15 +128,32 @@ return function(E,Motion)
         E.log('upgrade animation started: '..s.animation.from..' -> '..s.radius..' cm')
         schedule()
     end
-    function B.update(actor,base,id,radius)
+    -- A Palbox just placed: one ground pulse from the Palbox to its boundary, over
+    -- the terrain. Same bounded sampling as the upgrade wave; no bounce, no rise.
+    local function pulse(s,actor)
+        local prepared=E.guard('placement pulse preparation',function() Ribbon.preparePulse(s,actor) end)
+        if not prepared or not s.ribbon then Ribbon.cleanup(s);return false end
+        E.log('placement pulse prepared at '..s.radius..' cm')
+        schedule()
+        return true
+    end
+    -- Returns true when a placement pulse started.
+    function B.update(actor,base,id,radius,placed)
         local actorPath=path(actor)
         local key=id..'|'..actorPath
         local previous=states[key]
-        local enabled=E.config.upgradeAnimation~=false and not E.config.resetToVanilla and not dedicated(actor)
+        local isDedicated=dedicated(actor)
+        local enabled=E.config.upgradeAnimation~=false and not E.config.resetToVanilla and not isDedicated
         local s,action=Motion.observe(previous,base:GetLevel(),radius,now(actor),enabled)
         if previous and s~=previous then Ribbon.cleanup(previous);clearScreens(previous) end
         s.actor,s.base,s.live=actorPath,base:GetFullName(),true;states[key]=s
-        if action=='start' then start(s,actor) elseif not s.animation then scale(actor,s.radius) end
+        if action=='start' then start(s,actor);return false end
+        if not s.animation then scale(actor,s.radius) end
+        if placed and not previous and E.config.placementPulse~=false and not E.config.resetToVanilla
+                and not isDedicated then
+            return pulse(s,actor)
+        end
+        return false
     end
     function B.beginRefresh() for _,s in pairs(states) do s.live=false end end
     function B.endRefresh()

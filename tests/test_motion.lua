@@ -457,3 +457,50 @@ assert(events.wave==time,'destroying the widget cannot strand the animation')
 clear();frame(time+0.016)
 assert(#queue==0 and #errors==0,table.concat(errors,';'))
 print('PASS: native Base Upgrade close gate, hidden preparation, immediate ready release, early close, destroyed widget and reference cleanup')
+
+-- A Palbox just placed: one ground pulse to its boundary over the terrain, no
+-- contour, no bounce, then the component is destroyed.
+E.objects={all=function() return {} end}
+local pulseEvents={}
+E.log=function(message)
+    if message:find('placement pulse started',1,true) then pulseEvents.started=time end
+    if message:find('placement pulse finished',1,true) then pulseEvents.finished=time end
+    if message:find('contour rise',1,true) or message:find('bounce',1,true) then pulseEvents.other=true end
+end
+B=dofile(root..'src/boundary.lua')(E,M)
+level,radius=10,5075;time=time+1
+local function place(id,placed)
+    B.beginRefresh();local started=B.update(actor,base,id,radius,placed);B.endRefresh();return started
+end
+assert(place('loaded',false)==false and #queue==0,'a base seen without a recent placement never pulses')
+assert(place('loaded',true)==false and #queue==0,'a base already shown never pulses')
+local pulseCreated,pulseSections,pulseTraces=created,sections,traces
+assert(place('fresh',true)==true)
+local placedAt=time
+while not pulseEvents.started and time-placedAt<5 do frame(time+0.016) end
+assert(pulseEvents.started and pulseEvents.started-placedAt<1,'pulse prepared within a second')
+assert(created==pulseCreated+1 and sections==pulseSections+1,'one ground section, no contour sections')
+assert(component.geometry[1]==nil and component.geometry[2]==nil and component.sectionVisible[2])
+local farthest=0
+for _,p in ipairs(component.geometry[3].vertices) do
+    near(p.Z,height(p.X+100,p.Y+200)-300+12)
+    farthest=math.max(farthest,math.sqrt(p.X*p.X+p.Y*p.Y))
+end
+near(farthest,5075)
+local sweepTraces=traces
+while not pulseEvents.finished and time-pulseEvents.started<5 do
+    frame(time+0.016)
+    near(actor.AreaRange.RelativeScale3D.X,101.5)
+    assert(traces==sweepTraces,'the visible pulse only changes material values')
+end
+assert(pulseEvents.finished and pulseEvents.finished-pulseEvents.started<W.duration+W.fade+0.1)
+assert(not component.alive and #queue==0 and not pulseEvents.other and #errors==0,table.concat(errors,';'))
+assert(traces-pulseTraces<1500,'bounded terrain sampling: '..(traces-pulseTraces))
+E.config.placementPulse=false
+assert(place('off',true)==false and #queue==0,'placementPulse=false turns it off')
+E.config.placementPulse=nil;dedicated=true
+assert(place('server',true)==false and #queue==0,'a dedicated server never pulses')
+dedicated=false;E.config.resetToVanilla=true
+assert(place('reset',true)==false and #queue==0)
+E.config.resetToVanilla=nil
+print('PASS: placement pulse: one ground sweep at the base radius, bounded setup, no bounce or rise, cleanup, switches')

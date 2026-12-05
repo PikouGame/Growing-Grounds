@@ -93,7 +93,7 @@ StaticFindObject=function() return util end
 FindFirstOf=function() return obj({GetMaxLevel=function() return 35 end}) end
 FindAllOf=function(class) return class=='PalMapObjectModel' and mapObjects or {} end
 local E={root=root,range=Range,config={resetToVanilla=false},valid=valid,log=function() end,
-    guard=function(_,fn) fn() end}
+    guard=function(_,fn) return true,fn() end}
 E.objects={find=function(p) return StaticFindObject(p) end,all=function(n) return FindAllOf and FindAllOf(n) or {} end,first=function(n) return FindFirstOf and FindFirstOf(n) end}
 local function newBase(level,radius,authority)
     return obj({AreaRange=radius,level=level,authority=authority,bTemporary=false,
@@ -269,6 +269,42 @@ do
     settings.BaseCampNeighborMinimumDistance,settings.BaseCampNeighborMinimumDistance_PVP=savedSpacing[1],savedSpacing[2]
 end
 print('PASS: the Palbox being placed shows its guild radius, native without a base to read, exact on the host')
+
+-- A base of the local guild that appears soon after a Palbox was in hand was just placed:
+-- its boundary gets one pulse. Nothing is asked outside that window.
+do
+    local savedConfig,savedBoundary,savedTime=E.config,E.boundary,os.time
+    E.config={resetToVanilla=false}
+    local clock=1000
+    os.time=function() return clock end
+    local RT=dofile(root..'src/runtime.lua')(E)
+    local asked,calls=0,{}
+    local function concreteOf(own)
+        return obj({BaseCampId={A=21,B=0,C=0,D=0},bForRaidBossArea=false,
+            IsSameGuildInLocalPlayer=function() asked=asked+1;return own end})
+    end
+    local mine,theirs=concreteOf(true),concreteOf(false)
+    assert(RT.justPlaced(mine)==false and asked==0,'no Palbox held yet: the guild is not asked')
+    local held=obj({CurrentState=1,GetFullName=function() return 'Held' end,GetModel=function() return nil end,
+        AreaRange=obj({RelativeScale3D={X=70,Y=70,Z=100},SetRelativeScale3D=function(self,v) self.RelativeScale3D=v end}),
+        AreaRange1=obj({RelativeScale3D={X=70.01,Y=70.01,Z=100.01},SetRelativeScale3D=function(self,v) self.RelativeScale3D=v end})})
+    RT.updatePlacing({held},{},obj({authority=false}))
+    clock=clock+5
+    assert(RT.justPlaced(mine)==true and RT.justPlaced(theirs)==false,'own guild only')
+    local base=newBase(20,6160,false)
+    E.boundary={update=function(_,_,id,radius,placed) calls[#calls+1]={id=id,placed=placed};return placed end}
+    local actor=obj({GetModel=function() return obj({GetConcreteModel=function() return mine end}) end})
+    RT.updateRing(actor,{['21:0:0:0']=base})
+    assert(calls[1].placed==true and calls[1].id=='21:0:0:0')
+    RT.updateRing(actor,{['21:0:0:0']=base})
+    assert(calls[2].placed==false,'one pulse per Palbox placed')
+    RT.updatePlacing({held},{},obj({authority=false}))
+    clock=clock+16
+    asked=0
+    assert(RT.justPlaced(mine)==false and asked==0,'too long after the Palbox was in hand')
+    E.config,E.boundary,os.time=savedConfig,savedBoundary,savedTime
+end
+print('PASS: a base placed soon after a Palbox was in hand asks for one pulse; own guild only')
 
 local close = {
     {baseline=3500,desired=7000,maximum=7000,x=0,y=0},

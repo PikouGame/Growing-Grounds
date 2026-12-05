@@ -3,6 +3,11 @@ return function(E)
     local scale=dofile(E.root..'src/ring.lua')(E)
     local baselines, seen, originalSpacing = {}, {}, {}
     local overlapWarned, previewValues, maximumValues = false, nil, nil
+    -- When this machine last saw a Palbox in hand (os.time). A base of the local player's guild
+    -- that appears soon after was just placed: its boundary gets one ground pulse. The guild is
+    -- asked only inside that window, so the usual refresh reads nothing more.
+    local heldAt
+    local PLACED_WINDOW = 15
     local function find(path) return E.objects.find(path) end
     local function all(name) return E.objects.all(name) end
     local function first(name) return E.objects.first(name) end
@@ -258,16 +263,23 @@ return function(E)
             end)
         end
         if E.boundary then
-            local ok = E.guard('boundary presentation',function()
-                E.boundary.update(actor,base,guid(concrete.BaseCampId),radius)
+            local ok, pulsed = E.guard('boundary presentation',function()
+                return E.boundary.update(actor,base,guid(concrete.BaseCampId),radius,R.justPlaced(concrete))
             end)
-            if ok then return end -- unsupported presentation API: exact old path below
+            if ok then
+                if pulsed then heldAt = nil end -- one pulse per Palbox placed
+                return
+            end -- unsupported presentation API: exact old path below
         end
         scale(actor,radius)
     end
     -- EPalBuildObjectState.Simulation: the Palbox a player is placing, before a base exists for it.
     local SIMULATION = 1
     local placing = {}
+    function R.justPlaced(concrete)
+        if not heldAt or os.time() - heldAt > PLACED_WINDOW then return false end
+        return concrete:IsSameGuildInLocalPlayer() and true or false
+    end
     function R.isPlacing(actor) return E.valid(actor) and actor.CurrentState == SIMULATION end
     -- A process is a dedicated server or not for its whole life: the engine is asked once.
     local dedicated
@@ -307,6 +319,7 @@ return function(E)
         end
         -- Nobody is placing a Palbox, as always on a dedicated server: nothing else is read.
         if #inHand == 0 then placing = {}; return end
+        heldAt = os.time()
         local radius = placementRadius(boxes, byId, context)
         local live = {}
         for _, actor in ipairs(inHand) do

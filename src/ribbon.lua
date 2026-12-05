@@ -69,6 +69,13 @@ return function(E,A)
             s.ribbon.wave=Wave.new(s.ribbon,s.animation and s.animation.from or s.radius)
         end
     end
+    -- The ground wave alone, at the base's radius: the pulse shown when a Palbox is placed.
+    function R.preparePulse(s,actor)
+        local job=R.job(actor,s.radius)
+        job.nextLayer,job.pulse=R.layers,true -- no contour sections
+        job.wave=Wave.new(job,s.radius)
+        s.ribbon=job
+    end
     function R.release(job)
         local c=A.resolve(job.component)
         if c then
@@ -81,7 +88,7 @@ return function(E,A)
         if job.component then A.forget(job.component) end
         if job.texture then A.forget(job.texture) end
         if job.wave and job.wave.texture then A.forget(job.wave.texture) end
-        for _,p in ipairs(job.materials) do A.forget(p) end
+        for _,p in pairs(job.materials) do A.forget(p) end
     end
     function R.cleanup(s)
         if not s.ribbon then return end
@@ -206,6 +213,7 @@ return function(E,A)
         if job.wave then
             local w=job.wave
             local c=A.resolve(job.component)
+            if not c and not job.component then c=R.component(job,actor) end -- a pulse has no contour
             assert(c,'Wave component expired')
             if not w.mesh then
                 if budget<1 or os.clock()>=deadline then return 0 end
@@ -222,7 +230,8 @@ return function(E,A)
             if not w.started then
                 w.started=time
                 c:SetHiddenInGame(false,false);c:SetVisibility(true,false)
-                E.log(string.format('Palbox wave started: %d/%d ground samples; wave -> bounce -> rise',w.hits,#w.points))
+                E.log(string.format(job.pulse and 'placement pulse started: %d/%d ground samples'
+                    or 'Palbox wave started: %d/%d ground samples; wave -> bounce -> rise',w.hits,#w.points))
             end
             if not w.arrived then
                 local p,done=Wave.progress(time-w.started)
@@ -231,7 +240,7 @@ return function(E,A)
                 if done then
                     w.arrived=time
                     if s.animation then s.animation.waiting=nil;s.animation.start=time end
-                    E.log('Palbox wave reached boundary; bounce started')
+                    if not job.pulse then E.log('Palbox wave reached boundary; bounce started') end
                 end
                 return 0
             elseif not w.hidden then
@@ -239,6 +248,10 @@ return function(E,A)
                 mid:SetScalarParameterValue(FName('AlphaScale01'),fade)
                 mid:SetScalarParameterValue(FName('RGBScale01'),5*fade)
                 if fade==0 then c:SetMeshSectionVisible(2,false);w.hidden=true end
+            end
+            if job.pulse then
+                if w.hidden then R.cleanup(s);E.log('placement pulse finished') end
+                return 0
             end
         end
         if s.animation then return 0 end -- hidden until the bounce fully settles

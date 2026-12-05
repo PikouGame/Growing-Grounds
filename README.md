@@ -146,7 +146,7 @@ not receive extra growth; other nearby bases may reach a lower cap.
 Gameplay options: `growthPercentPerLevel`, `maxRangeBonusPercent`, `maxChestBonusSlots`,
 `startingPalboxBoxes`, `maxPalboxBoxes`, `maxTorchBonusPercent`, `maxPalExpBonusPercent`, `maxStructureHealthBonusPercent`, `resetToVanilla`.
 Visual options: `upgradeAnimation`, `upgradeWave`, `upgradeRibbon`,
-`upgradeEffectHeight` (centimetres).
+`upgradeEffectHeight` (centimetres), `placementPulse`.
 
 There are no mod keyboard shortcuts or hot reload. An old `debug=true` setting
 is ignored. Animations start automatically after a qualifying base upgrade.

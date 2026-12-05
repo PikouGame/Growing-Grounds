@@ -113,6 +113,7 @@ Configuration
 - upgradeRibbon=true: enables glow effects; false disables both wave and rise.
 - upgradeWave=true: enables the Palbox-to-boundary ground wave.
 - upgradeEffectHeight=600: rise height in centimetres (clamped to 100..2000).
+- placementPulse=true: one ground pulse to the boundary when you place a Palbox.
 
 
 Local/co-op hosts can change the range gain/cap, chest cap, Palbox starting/total
