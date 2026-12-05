@@ -18,6 +18,8 @@ import xml.etree.ElementTree as ET
 
 from PIL import Image
 
+import settings_board
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets/showcase/refresh"
 W, H = 1280, 720
@@ -35,16 +37,18 @@ def values():
     # Uses the mod's pure calculation module, without UE4SS or any save access.
     lua = '''local R=dofile('src/range.lua');local c=dofile('config.lua')
 local p=R.settings(c)
-for _,k in ipairs({'growthPercentPerLevel','maxRangeBonusPercent','maxChestBonusSlots','startingPalboxBoxes','maxPalboxBoxes','maxTorchBonusPercent'}) do
+for _,k in ipairs({'growthPercentPerLevel','maxRangeBonusPercent','maxChestBonusSlots','startingPalboxBoxes','maxPalboxBoxes','maxTorchBonusPercent','maxPalExpBonusPercent','maxStructureHealthBonusPercent'}) do
  print(k..'='..p[k]) end
 for k,v in pairs(R.limits) do print('limit_'..k..'='..v) end
 print('chestSlotStep='..R.chestSlotStep)
 for l=1,35 do print(string.format('level=%d,%g,%d,%d',l,R.radius(35,l,c,35),R.storageBonus(l,c,35),R.palboxTotal(l,c,35))) end
 for l=1,35 do print(string.format('torch=%d,%d',l,R.torchBonus(l,p.maxTorchBonusPercent,35))) end
 for l=1,35 do print(string.format('small=%d,%d',l,R.palboxTotal(l,{startingPalboxBoxes=1,maxPalboxBoxes=16},35))) end
+for l=1,35 do print(string.format('exp=%d,%g',l,R.palExpBonus(l,p.maxPalExpBonusPercent,35))) end
+for l=1,35 do print(string.format('hp=%d,%g',l,R.structureHealthBonus(l,p.maxStructureHealthBonusPercent,35))) end
 '''
     output = subprocess.check_output(["lua", "-"], input=lua, text=True, cwd=ROOT)
-    result = {"levels": [], "small": [], "torch": []}
+    result = {"levels": [], "small": [], "torch": [], "exp": [], "hp": []}
     for line in output.splitlines():
         key, value = line.split("=", 1)
         if key == "level":
@@ -53,13 +57,18 @@ for l=1,35 do print(string.format('small=%d,%d',l,R.palboxTotal(l,{startingPalbo
                                      "chest": int(chest), "palbox": int(palbox)})
         elif key == "torch":
             result["torch"].append(list(map(int, value.split(","))))
+        elif key in ("exp", "hp"):
+            l, bonus = value.split(",")
+            result[key].append([int(l), float(bonus)])
         elif key == "small":
             result["small"].append(list(map(int, value.split(","))))
         else:
             result[key] = float(value)
     expected = {"growthPercentPerLevel": 4, "maxRangeBonusPercent": 100,
                 "maxChestBonusSlots": 18, "startingPalboxBoxes": 32, "maxPalboxBoxes": 64,
-                "maxTorchBonusPercent": 350, "limit_growthPercentPerLevel":20,"limit_maxRangeBonusPercent":300,
+                "maxTorchBonusPercent": 350, "maxPalExpBonusPercent": 70, "maxStructureHealthBonusPercent": 350,
+                "limit_maxPalExpBonusPercent": 350, "limit_maxStructureHealthBonusPercent": 1000,
+                "limit_growthPercentPerLevel":20,"limit_maxRangeBonusPercent":300,
                 "limit_maxChestBonusSlots":42,"limit_maxPalboxBoxes":96,"limit_maxTorchBonusPercent":1000,
                 "chestSlotStep":6}
     for key, number in expected.items():
@@ -75,9 +84,10 @@ def text(x, y, content, size=28, color=WHITE, weight=500, italic=False, anchor="
 
 
 def background(w=W, h=H):
-    return (f'<defs><radialGradient id="slate" cx="38%" cy="25%" r="94%">'
-            '<stop offset="0" stop-color="#49627c"/><stop offset="0.52" stop-color="#293e54"/>'
-            '<stop offset="1" stop-color="#0c1c2b"/></radialGradient></defs>'
+    # The settings board's ground (tools/settings_board.py), so every card is one family.
+    return (f'<defs><radialGradient id="slate" cx="0.3" cy="0.2" r="1.05">'
+            f'<stop offset="0" stop-color="{settings_board.BG_IN}"/><stop offset="0.5" stop-color="{settings_board.BG_MID}"/>'
+            f'<stop offset="1" stop-color="{settings_board.BG_OUT}"/></radialGradient></defs>'
             f'<rect width="{w}" height="{h}" fill="url(#slate)"/>')
 
 
@@ -118,7 +128,22 @@ def footer(content):
     return line(68, 645, 1212, 645, MUTED, 1, .3) + text(68, 685, content, 23, MUTED, italic=True)
 
 
+CORNERS = "assets/showcase/refresh/board-corners.svg"
+INSET = 0.95
+
+
+def corners(w=W, h=H):
+    # The mod's corner frame (shared with the settings board), placed as it is over the whole card.
+    if f'color="{TURQ}"' not in (ROOT / CORNERS).read_text():
+        raise SystemExit(f"{CORNERS} is not in Growing Grounds' accent {TURQ}")
+    return vector(CORNERS, 0, 0, w, h)
+
+
 def svg(name, body, description, w=W, h=H):
+    # Content sits inside the corner frame: everything but the ground is drawn at 95% about the centre.
+    ground = [part for part in body if part.startswith('<defs><radialGradient id="slate"')]
+    rest = [part for part in body if part not in ground]
+    body = ground + [f'<g transform="translate({w/2} {h/2}) scale({INSET}) translate({-w/2} {-h/2})">'] + rest + ['</g>', corners(w, h)]
     result = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
               f'width="{w}" height="{h}" viewBox="0 0 {w} {h}">\n'
               f'<title>Growing Grounds — {html.escape(name)}</title>\n'
@@ -269,22 +294,103 @@ def torch_card(data):
     return svg("torch",body,f"Torch burn time bonus spread across 35 base levels: +{last}% at level 35 by default, {TORCH_NOW}% at level {TORCH_LEVEL}. The Base Level Reward screen is a game capture at base level {TORCH_LEVEL} (Torch Burn Time {TORCH_NOW}% to {TORCH_NEXT}%), cropped; not an imitation.")
 
 
+GRID_CAPTURE = "assets/showcase/growing-grounds-grid-24.png"
+GRID_CROP = (25, 86, 715, 266)
+GRID_LEVEL = 24
+
+
+def bars(body, series, highlight, label, left=600, base=410, top_px=190):
+    # One column per base level, as tall as the bonus that level awards; the captured level is white.
+    last = series[35]
+    unit = top_px / last
+    for level in range(1, 36):
+        x = left + (level - 1) * 17.5
+        height = series[level] * unit
+        body.append(rect(round(x, 1), round(base - height, 1), 13, round(height, 1), WHITE if level == highlight else TURQ))
+    body.append(line(left - 6, base + 3, left + 35 * 17.5, base + 3, MUTED, 1.5))
+    for level in (1, highlight, 35):
+        x = left + (level - 1) * 17.5 + 6.5
+        body += [line(x, base + 3, x, base + 12, MUTED), text(x, base + 38, str(level), 22, MINT, anchor="middle")]
+    body += [text(left + (highlight - 1) * 17.5 + 6.5, base - series[highlight] * unit - 14, label, 25, WHITE, 600, True, anchor="middle"),
+             text(left + 17 * 17.5, base + 38, "Base level", 22, MUTED, italic=True, anchor="middle")]
+
+
+def grid_capture(body, name):
+    # The game's own reward screen at base level 24, cropped to its eight cells and left otherwise untouched.
+    crop = OUT / f"growing-grounds-{name}-window.png"
+    Image.open(ROOT / GRID_CAPTURE).crop(GRID_CROP).save(crop)
+    left_px, upper, right_px, lower = GRID_CROP
+    w = 640
+    h = round((lower - upper) * w / (right_px - left_px))
+    body.append(f'<image x="{1212-w}" y="{628-h}" width="{w}" height="{h}" preserveAspectRatio="none" '
+                f'xlink:href="data:image/png;base64,{base64.b64encode(crop.read_bytes()).decode()}"/>')
+
+
+def expected_grid(series, now, following, what):
+    if (series[GRID_LEVEL], series[GRID_LEVEL + 1]) != (now, following):
+        raise SystemExit(f"The reward capture shows {what} {now}% then {following}% at level {GRID_LEVEL}; "
+                         f"the defaults now give {series[GRID_LEVEL]}% then {series[GRID_LEVEL+1]}%.")
+
+
+def palexp_card(data):
+    series = {l: b for l, b in data["exp"]}
+    expected_grid(series, 48, 50, "Base Pal EXP")
+    last = int(data["maxPalExpBonusPercent"])
+    body = top("Pals that learn on the job", "Base Pals earn more EXP with every base level.", "assets/pal-exp-bonus.svg")
+    body += [text(66, 300, f"+{last}%", 132, weight=700, italic=True),
+             text(70, 350, "EXP by level 35", 32, TURQ, italic=True)]
+    bars(body, series, GRID_LEVEL, f"+{series[GRID_LEVEL]:g}%")
+    grid_capture(body, "palexp")
+    body += [text(68, 510, "Pals working at a base.", 25, MUTED, italic=True),
+             text(68, 543, "EXP items give what", 25, MUTED, italic=True),
+             text(68, 576, "the game gives.", 25, MUTED, italic=True)]
+    body.append(footer("Default progression \u2022 Inside your bases only \u2022 0 turns it off"))
+    return svg("palexp", body, f"Base Pal EXP bonus across 35 base levels: +{last}% at level 35 by default, {series[GRID_LEVEL]:g}% at level {GRID_LEVEL}. The Base Level Reward screen is a game capture at base level {GRID_LEVEL}, cropped; not an imitation.")
+
+
+def structure_card(data):
+    series = {l: b for l, b in data["hp"]}
+    expected_grid(series, 240, 250, "Structure Health")
+    last = int(data["maxStructureHealthBonusPercent"])
+    body = top("Walls that hold", "Structure HP grows with every base level.", "assets/structure-health.svg")
+    body += [text(66, 300, f"+{last}%", 132, weight=700, italic=True),
+             text(70, 350, "structure HP by level 35", 32, TURQ, italic=True),
+             text(70, 396, f"{(100+last)/100:g} \u00d7 the native HP", 28, MINT, italic=True)]
+    bars(body, series, GRID_LEVEL, f"+{series[GRID_LEVEL]:g}%")
+    grid_capture(body, "structure")
+    body += [text(68, 510, "What you build", 25, MUTED, italic=True),
+             text(68, 543, "inside your bases.", 25, MUTED, italic=True)]
+    body.append(footer("Default progression \u2022 Inside your bases only \u2022 0 turns it off"))
+    return svg("structure", body, f"Structure HP bonus across 35 base levels: +{last}% at level 35 by default, {series[GRID_LEVEL]:g}% at level {GRID_LEVEL}. The Base Level Reward screen is a game capture at base level {GRID_LEVEL}, cropped; not an imitation.")
+
+
+SETTINGS_BOARD = {
+    "file": "growing-grounds-settings",
+    "corners": "board-corners.svg",
+    "accent": TURQ, "accent_soft": MINT,
+    "title": "Your world. Your pace.",
+    "subtitle": "Eight controls in World Settings.",
+    "note": ["World Settings for local worlds", "config.lua for dedicated servers"],
+}
+
+
 def settings_card(data):
-    body = top("Your world. Your pace.", "Six controls beside the game's base and building settings.", "assets/identity/icon.svg")
-    rows=[("Range gain per upgrade","4%","0–20%", "assets/base-range.svg"),
-          ("Maximum range bonus","+100%","0–300%", "assets/base-range.svg"),
-          ("Bonus chest slots","18","0–42 · steps of 6", "assets/chest-bonus.svg"),
-          ("Starting Palbox boxes","32","1–96", "assets/palbox-bonus.svg"),
-          ("Maximum total Palbox boxes","64","1–96", "assets/palbox-bonus.svg"),
-          ("Torch burn time bonus","+350%","0–1000% · steps of 10", "assets/torch-bonus.svg")]
-    body += [text(912,207,"DEFAULT",20,MUTED,600,anchor="end"),text(1198,207,"YOUR CHOICE",20,MUTED,600,anchor="end")]
-    for i,(label,default,limits,icon) in enumerate(rows):
-        y=258+i*64
-        body += [vector(icon,72,y-26,30,30),text(123,y,label,30,WHITE,500),
-                 text(912,y,default,35,TURQ,600,anchor="end"),text(1198,y,limits,25,MINT,anchor="end")]
-        if i<5: body.append(line(72,y+25,1205,y+25,MUTED,1,.2))
-    body.append(footer("World Settings for local worlds • config.lua for dedicated servers"))
-    return svg("settings",body,"Reference graphic of the six settings and their defaults/limits; not an imitation of the native World Settings menu.")
+    # The shared settings board (tools/settings_board.py, from Reprisal), with the values the code gives.
+    def pct(v): return f"+{v:g}%"
+    rows = [
+        ("range", "Range bonus per base upgrade", f"+{data['growthPercentPerLevel']:g}%", data["growthPercentPerLevel"], 0, data["limit_growthPercentPerLevel"], ("Off", pct(data["limit_growthPercentPerLevel"]))),
+        ("radius", "Maximum range bonus", pct(data["maxRangeBonusPercent"]), data["maxRangeBonusPercent"], 0, data["limit_maxRangeBonusPercent"], ("Off", pct(data["limit_maxRangeBonusPercent"]))),
+        ("chest", "Maximum bonus chest slots", f"{data['maxChestBonusSlots']:g}", data["maxChestBonusSlots"], 0, data["limit_maxChestBonusSlots"], ("Off", f"{data['limit_maxChestBonusSlots']:g}")),
+        ("grid", "Starting Palbox boxes", f"{data['startingPalboxBoxes']:g}", data["startingPalboxBoxes"], 1, data["limit_maxPalboxBoxes"], ("1", f"{data['limit_maxPalboxBoxes']:g}")),
+        ("grid", "Maximum total Palbox boxes", f"{data['maxPalboxBoxes']:g}", data["maxPalboxBoxes"], 1, data["limit_maxPalboxBoxes"], ("1", f"{data['limit_maxPalboxBoxes']:g}")),
+        ("torch", "Maximum torch burn time bonus", pct(data["maxTorchBonusPercent"]), data["maxTorchBonusPercent"], 0, data["limit_maxTorchBonusPercent"], ("Off", pct(data["limit_maxTorchBonusPercent"]))),
+        ("star", "Maximum base Pal EXP bonus", pct(data["maxPalExpBonusPercent"]), data["maxPalExpBonusPercent"], 0, data["limit_maxPalExpBonusPercent"], ("Off", pct(data["limit_maxPalExpBonusPercent"]))),
+        ("heart", "Maximum structure health bonus", pct(data["maxStructureHealthBonusPercent"]), data["maxStructureHealthBonusPercent"], 0, data["limit_maxStructureHealthBonusPercent"], ("Off", pct(data["limit_maxStructureHealthBonusPercent"]))),
+    ]
+    board = dict(SETTINGS_BOARD, rows=[{"icon": i, "name": n, "value": v, "at": at, "low": lo, "high": hi, "ends": e}
+                                       for i, n, v, at, lo, hi, e in rows])
+    settings_board.draw(board, OUT)
+    return OUT / "growing-grounds-settings.svg"
 
 
 def compose_banner(panel, path, historical=False):
@@ -296,12 +402,15 @@ def compose_banner(panel, path, historical=False):
         raise SystemExit("Review the changed original banner template before composing.")
     for child in original[4:]:
         tree.remove(child)
-    brand=ET.SubElement(tree,"{http://www.w3.org/2000/svg}g",{"transform":"translate(10 54) scale(.9)"})
+    # Inside the corner frame, as on every card: the lettering and the menu at 92% about the centre.
+    inner=ET.SubElement(tree,"{http://www.w3.org/2000/svg}g",{"transform":"translate(960 540) scale(.92) translate(-960 -540)"})
+    brand=ET.SubElement(inner,"{http://www.w3.org/2000/svg}g",{"transform":"translate(10 54) scale(.9)"})
     brand.extend(original[4:16])
-    ET.SubElement(tree,"{http://www.w3.org/2000/svg}image",{
+    ET.SubElement(inner,"{http://www.w3.org/2000/svg}image",{
         "x":"935","y":"12","width":"965","height":"1056",
         "preserveAspectRatio":"xMidYMid meet",
         "{http://www.w3.org/1999/xlink}href":"data:image/png;base64,"+base64.b64encode(panel.read_bytes()).decode()})
+    tree.append(ET.fromstring(corners(1920,1080)))
     tree.find("{http://www.w3.org/2000/svg}title").text="Growing Grounds — banner"+(" historical layout reference" if historical else "")
     tree.find("{http://www.w3.org/2000/svg}desc").text=("Original GG lettering and mark, scaled to 90%, beside an enlarged native UMG render. "
         "No surrounding frame or visible capture caption. Menu contents are unedited. "+
@@ -347,14 +456,14 @@ def build(manifest=None):
     if manifest is None and (OUT/"native.json").is_file():
         manifest=(OUT/"native.json").resolve()
     data=values()
-    paths=[fn(data) for fn in (range_card,chest_card,palbox_card,torch_card,settings_card)]
+    paths=[fn(data) for fn in (range_card,chest_card,palbox_card,torch_card,palexp_card,structure_card,settings_card)]
     if manifest: paths.insert(0,hero(manifest,data))
     approval_path=OUT/"approvals.json"
     approvals=json.loads(approval_path.read_text())["assets"] if approval_path.exists() else {}
     approval_status={}
     for name,item in approvals.items():
         approval_status[name]="approved locally; not published" if all(sha(ROOT/p)==digest for p,digest in item["files"].items()) else "changed since approval; review required"
-    receipt={"state":"Listing refresh draft for 0.2.3-beta; cards approved by PK; not published", "approval_status":approval_status,
+    receipt={"state":"Listing refresh draft for 0.2.4-beta (corner frame); not approved; not published", "approval_status":approval_status,
              "policy_commit":subprocess.check_output(["git","log","-1","--format=%H","--","src/range.lua","config.lua"],cwd=ROOT,text=True).strip(),
              "source_hashes":{p:sha(ROOT/p) for p in ["src/range.lua","config.lua","assets/identity/wordmark.svg","assets/identity/icon.svg","assets/showcase/source/legacy-20261110/banner-1920.svg"]},
              "values":data,"native_manifest":str(manifest.relative_to(ROOT)) if manifest else None,

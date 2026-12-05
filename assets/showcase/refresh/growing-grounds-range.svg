@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="720" viewBox="0 0 1280 720">
 <title>Growing Grounds — range</title>
 <desc>Illustrated default radius: 35 m at level 1, 49 m at level 11, 70 m at level 26. No in-game boundary preview is depicted.</desc>
-<defs><radialGradient id="slate" cx="38%" cy="25%" r="94%"><stop offset="0" stop-color="#49627c"/><stop offset="0.52" stop-color="#293e54"/><stop offset="1" stop-color="#0c1c2b"/></radialGradient></defs><rect width="1280" height="720" fill="url(#slate)"/>
+<defs><radialGradient id="slate" cx="0.3" cy="0.2" r="1.05"><stop offset="0" stop-color="#22394b"/><stop offset="0.5" stop-color="#14283a"/><stop offset="1" stop-color="#0a1622"/></radialGradient></defs><rect width="1280" height="720" fill="url(#slate)"/>
+<g transform="translate(640.0 360.0) scale(0.95) translate(-640.0 -360.0)">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="44" height="44" x="66" y="60">
   <title>Base range: circle with four integrated outward arrows</title>
   <g fill="#ffffff">
@@ -56,4 +57,15 @@
 <text x="1165.0" y="584" font-family="Fira Sans" font-size="28" font-weight="600" font-style="italic" fill="#ffffff" text-anchor="middle">70 m</text>
 <text x="1165.0" y="617" font-family="Fira Sans" font-size="23" font-weight="500" font-style="italic" fill="#9af5de" text-anchor="middle">Lv. 26</text>
 <path d="M68 645L1212 645" fill="none" stroke="#a6c4d3" stroke-width="1" opacity="0.3"/><text x="68" y="685" font-family="Fira Sans" font-size="23" font-weight="500" font-style="italic" fill="#a6c4d3" text-anchor="start">Default 35 m base • Nearby bases may limit growth</text>
+</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" color="#1ee8c2" x="0" y="0">
+  <title>Board corners</title>
+  <desc>The corner frame of every 1280 x 720 board of this mod, on a transparent ground. A board places this file as it is, over its own picture, and never draws the corners again. Another mod changes the colour on the first line, nothing else.</desc>
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-opacity="0.85">
+    <polyline points="64,34 34,34 34,64" />
+    <polyline points="1216,34 1246,34 1246,64" />
+    <polyline points="64,686 34,686 34,656" />
+    <polyline points="1216,686 1246,686 1246,656" />
+  </g>
+</svg>
 </svg>

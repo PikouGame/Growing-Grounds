@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="720" viewBox="0 0 1280 720">
 <title>Growing Grounds — palbox</title>
 <desc>Illustrated default regular Palbox capacity: 32 starting boxes and 64 total at level 35. The cap includes the start; it is not 64 extra boxes. Not a game screenshot.</desc>
-<defs><radialGradient id="slate" cx="38%" cy="25%" r="94%"><stop offset="0" stop-color="#49627c"/><stop offset="0.52" stop-color="#293e54"/><stop offset="1" stop-color="#0c1c2b"/></radialGradient></defs><rect width="1280" height="720" fill="url(#slate)"/>
+<defs><radialGradient id="slate" cx="0.3" cy="0.2" r="1.05"><stop offset="0" stop-color="#22394b"/><stop offset="0.5" stop-color="#14283a"/><stop offset="1" stop-color="#0a1622"/></radialGradient></defs><rect width="1280" height="720" fill="url(#slate)"/>
+<g transform="translate(640.0 360.0) scale(0.95) translate(-640.0 -360.0)">
 <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" x="66" y="60">
   <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round">
     <path d="M5 4h17v17H5zM2 17V1h16" />
@@ -117,4 +118,15 @@
 <text x="587" y="467" font-family="Fira Sans" font-size="24" font-weight="500" font-style="normal" fill="#9af5de" text-anchor="middle">Whole boxes</text>
 <text x="587" y="499" font-family="Fira Sans" font-size="24" font-weight="500" font-style="normal" fill="#9af5de" text-anchor="middle">unlock gradually</text>
 <path d="M68 645L1212 645" fill="none" stroke="#a6c4d3" stroke-width="1" opacity="0.3"/><text x="68" y="685" font-family="Fira Sans" font-size="23" font-weight="500" font-style="italic" fill="#a6c4d3" text-anchor="start">Default settings • A smaller start is possible: 1 → 16 • Global Palbox unchanged</text>
+</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" color="#1ee8c2" x="0" y="0">
+  <title>Board corners</title>
+  <desc>The corner frame of every 1280 x 720 board of this mod, on a transparent ground. A board places this file as it is, over its own picture, and never draws the corners again. Another mod changes the colour on the first line, nothing else.</desc>
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-opacity="0.85">
+    <polyline points="64,34 34,34 34,64" />
+    <polyline points="1216,34 1246,34 1246,64" />
+    <polyline points="64,686 34,686 34,656" />
+    <polyline points="1216,686 1246,686 1246,656" />
+  </g>
+</svg>
 </svg>

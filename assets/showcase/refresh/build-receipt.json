@@ -1,40 +1,328 @@
 {
   "approval_status": {
-    "chests": "approved locally; not published",
-    "palbox": "approved locally; not published",
-    "range": "approved locally; not published",
-    "settings": "approved locally; not published",
-    "torch": "approved locally; not published"
+    "chests": "changed since approval; review required",
+    "palbox": "changed since approval; review required",
+    "range": "changed since approval; review required",
+    "settings": "changed since approval; review required",
+    "torch": "changed since approval; review required"
   },
   "native_manifest": "assets/showcase/refresh/native.json",
   "native_manifest_sha256": "12050f2484747559ee915eeca68a420d5561b535cc969b9b1d44a5974554b6c3",
   "outputs": {
-    "assets/showcase/refresh/growing-grounds-banner.png": "2cc8d120a2c6fc07e61914603e661a45b8cc84202e840d6101cac4171ed3f8ce",
-    "assets/showcase/refresh/growing-grounds-banner.svg": "76082f999534a4c5e1cc8841f69749e7643629e7aa252e9c6c99c23c598eb287",
-    "assets/showcase/refresh/growing-grounds-chests.png": "6370852cfc37cb62c476fe615b883f6beabdb56fe8243fba017785ea1e661cbc",
-    "assets/showcase/refresh/growing-grounds-chests.svg": "37bad71e0a859cc7358a612256781815ccb1aee0add87165bb64f37c5fbd5785",
-    "assets/showcase/refresh/growing-grounds-palbox.png": "bd0a808fbe116042685d64c5054be2c1d5636bd004b662850b3cdc6602ad7acf",
-    "assets/showcase/refresh/growing-grounds-palbox.svg": "c7da0dc437588bf2c88dd8e838ec50a58120db2bc086c75b39ab78d369ed6727",
-    "assets/showcase/refresh/growing-grounds-range.png": "5a70409cff7f171243fd2e2f5db90cceed89de66ebd04cf12c85b4cc6cc4a418",
-    "assets/showcase/refresh/growing-grounds-range.svg": "0906d8d8eef5a2d50347e877ce30801008dc6363ead7459c8598a227429b3119",
+    "assets/showcase/refresh/growing-grounds-banner.png": "539bc3376a5e3f6f8c81f3526d58953ea33bfb71bc2ea6a9db06877ca5e582c0",
+    "assets/showcase/refresh/growing-grounds-banner.svg": "237b63822f53115332218172ded5085ff30a066625c9733599f0cfe32561eeba",
+    "assets/showcase/refresh/growing-grounds-chests.png": "0d2bb8477d3a0dbf9ca1fd10f3fb0afe0835ff3fc09fb02e3549e6e0e26211c5",
+    "assets/showcase/refresh/growing-grounds-chests.svg": "911fec71f9e3708caba451ddd5d4878adc2eddf6956dde6d7c05e2e78bedb636",
+    "assets/showcase/refresh/growing-grounds-palbox.png": "3d4ec36eedd4989c058ce16b81a2a4a0f0a519744c3372a556129111b802ee20",
+    "assets/showcase/refresh/growing-grounds-palbox.svg": "b7f5e58ed2ab06680de76f7cb8ce0e7b9d5c48039415300e5059c0f02c46e02b",
+    "assets/showcase/refresh/growing-grounds-palexp.png": "e8f6202d842f8970dfac00a48d0841c192dbc4801c6d04fa7100cc88754c87d9",
+    "assets/showcase/refresh/growing-grounds-palexp.svg": "c10dcb80cbb94582249a3a0df951a89e8a9e24e5edf71e1780ef70e5099c8cd8",
+    "assets/showcase/refresh/growing-grounds-range.png": "7bcf4580494d72239f98be1fc797c4c62c9def79b35c909dc484f9f91115b2e6",
+    "assets/showcase/refresh/growing-grounds-range.svg": "cb582608905f3630abf48a7fa99295756966789655fd135ef3f12f2228da44f2",
     "assets/showcase/refresh/growing-grounds-rewards.png": "9c8f53a9621094b813778cce64cea6826cc8374f215b3c8794221eec987454b0",
-    "assets/showcase/refresh/growing-grounds-settings.png": "9cad9f36e679e44a3a1df0874424785406eabc59efa735b47d279df280c8eabc",
-    "assets/showcase/refresh/growing-grounds-settings.svg": "0f7088fb9e068fe20bfae5cea337f36ec892b9487ca458e5feae91af93881d3b",
-    "assets/showcase/refresh/growing-grounds-torch.png": "6b2b1118d1d46531f3673e0ec18da5e411725f04941a7ea5abc489d530498006",
-    "assets/showcase/refresh/growing-grounds-torch.svg": "ed310bd24b03376762521e1b25be1ebfa1d2d3edadb1b32ec909b01575b746cb"
+    "assets/showcase/refresh/growing-grounds-settings.png": "bc63c588b1c67f2183f3f4a055cef621fc749cf298a8523dd082b61aa5b4d81b",
+    "assets/showcase/refresh/growing-grounds-settings.svg": "a4fd55393d64570108594f82b893cfef05f8eb603261b794456d740c442daa39",
+    "assets/showcase/refresh/growing-grounds-structure.png": "1641319000714142952619315a03bc85754d34eeb45112a9ecf8d821582d61c4",
+    "assets/showcase/refresh/growing-grounds-structure.svg": "bf9077dcb1c7cf983877f479cdce153a027941cc78e558e65c468ef0deb3d101",
+    "assets/showcase/refresh/growing-grounds-torch.png": "74749dc242725c6433e04d1c58be06d8e67074ee1bc3deff1dcfde3220651239",
+    "assets/showcase/refresh/growing-grounds-torch.svg": "bdad6d24d1c992584b574d6194c6cf41714d501da0605c48a4ee9cd2d6ed2b2c"
   },
-  "policy_commit": "6afa011c9c3d9c64a9f6f5d454c052dd4ae99ce0",
+  "policy_commit": "1858d2fa7467684d7130355186a17e787b623579",
   "source_hashes": {
     "assets/identity/icon.svg": "bfe4cb80e8eeef9560d66f997669721c0769b0186e88e377d79bbb401cda54b7",
     "assets/identity/wordmark.svg": "e65f8b00a1f9a652b4e2120792e01bf69a82841309661a1e75ce492a0684c204",
     "assets/showcase/source/legacy-20261110/banner-1920.svg": "beb7449a6aaa333f8bbe492d624bc9c6de2f9f2726b01c9ce7faa8c7e0b71170",
-    "config.lua": "f95354c198812d279c21b2b5eb12ec4cfb08f208f38ddcdc5d80f0695625689c",
-    "src/range.lua": "8e99f6c0efeb1565dc85e1a1645148d364573f9713da764372cf917af9f2c301"
+    "config.lua": "7b1124a09533c1eaea8948db146a51cd0afbd665e7201ce12973ca4bc45e2395",
+    "src/range.lua": "fc19d6eb63f1e082c12ab2f749943da4fb1feb1821d2a385b90803f837992854"
   },
-  "state": "Listing refresh draft for 0.2.3-beta; cards approved by PK; not published",
+  "state": "Listing refresh draft for 0.2.4-beta (corner frame); not approved; not published",
   "values": {
     "chestSlotStep": 6.0,
+    "exp": [
+      [
+        1,
+        2.0
+      ],
+      [
+        2,
+        4.0
+      ],
+      [
+        3,
+        6.0
+      ],
+      [
+        4,
+        8.0
+      ],
+      [
+        5,
+        10.0
+      ],
+      [
+        6,
+        12.0
+      ],
+      [
+        7,
+        14.0
+      ],
+      [
+        8,
+        16.0
+      ],
+      [
+        9,
+        18.0
+      ],
+      [
+        10,
+        20.0
+      ],
+      [
+        11,
+        22.0
+      ],
+      [
+        12,
+        24.0
+      ],
+      [
+        13,
+        26.0
+      ],
+      [
+        14,
+        28.0
+      ],
+      [
+        15,
+        30.0
+      ],
+      [
+        16,
+        32.0
+      ],
+      [
+        17,
+        34.0
+      ],
+      [
+        18,
+        36.0
+      ],
+      [
+        19,
+        38.0
+      ],
+      [
+        20,
+        40.0
+      ],
+      [
+        21,
+        42.0
+      ],
+      [
+        22,
+        44.0
+      ],
+      [
+        23,
+        46.0
+      ],
+      [
+        24,
+        48.0
+      ],
+      [
+        25,
+        50.0
+      ],
+      [
+        26,
+        52.0
+      ],
+      [
+        27,
+        54.0
+      ],
+      [
+        28,
+        56.0
+      ],
+      [
+        29,
+        58.0
+      ],
+      [
+        30,
+        60.0
+      ],
+      [
+        31,
+        62.0
+      ],
+      [
+        32,
+        64.0
+      ],
+      [
+        33,
+        66.0
+      ],
+      [
+        34,
+        68.0
+      ],
+      [
+        35,
+        70.0
+      ]
+    ],
     "growthPercentPerLevel": 4.0,
+    "hp": [
+      [
+        1,
+        10.0
+      ],
+      [
+        2,
+        20.0
+      ],
+      [
+        3,
+        30.0
+      ],
+      [
+        4,
+        40.0
+      ],
+      [
+        5,
+        50.0
+      ],
+      [
+        6,
+        60.0
+      ],
+      [
+        7,
+        70.0
+      ],
+      [
+        8,
+        80.0
+      ],
+      [
+        9,
+        90.0
+      ],
+      [
+        10,
+        100.0
+      ],
+      [
+        11,
+        110.0
+      ],
+      [
+        12,
+        120.0
+      ],
+      [
+        13,
+        130.0
+      ],
+      [
+        14,
+        140.0
+      ],
+      [
+        15,
+        150.0
+      ],
+      [
+        16,
+        160.0
+      ],
+      [
+        17,
+        170.0
+      ],
+      [
+        18,
+        180.0
+      ],
+      [
+        19,
+        190.0
+      ],
+      [
+        20,
+        200.0
+      ],
+      [
+        21,
+        210.0
+      ],
+      [
+        22,
+        220.0
+      ],
+      [
+        23,
+        230.0
+      ],
+      [
+        24,
+        240.0
+      ],
+      [
+        25,
+        250.0
+      ],
+      [
+        26,
+        260.0
+      ],
+      [
+        27,
+        270.0
+      ],
+      [
+        28,
+        280.0
+      ],
+      [
+        29,
+        290.0
+      ],
+      [
+        30,
+        300.0
+      ],
+      [
+        31,
+        310.0
+      ],
+      [
+        32,
+        320.0
+      ],
+      [
+        33,
+        330.0
+      ],
+      [
+        34,
+        340.0
+      ],
+      [
+        35,
+        350.0
+      ]
+    ],
     "levels": [
       {
         "chest": 0,
@@ -249,12 +537,16 @@
     ],
     "limit_growthPercentPerLevel": 20.0,
     "limit_maxChestBonusSlots": 42.0,
+    "limit_maxPalExpBonusPercent": 350.0,
     "limit_maxPalboxBoxes": 96.0,
     "limit_maxRangeBonusPercent": 300.0,
+    "limit_maxStructureHealthBonusPercent": 1000.0,
     "limit_maxTorchBonusPercent": 1000.0,
     "maxChestBonusSlots": 18.0,
+    "maxPalExpBonusPercent": 70.0,
     "maxPalboxBoxes": 64.0,
     "maxRangeBonusPercent": 100.0,
+    "maxStructureHealthBonusPercent": 350.0,
     "maxTorchBonusPercent": 350.0,
     "small": [
       [
