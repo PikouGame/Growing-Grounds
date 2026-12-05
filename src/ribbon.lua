@@ -76,18 +76,6 @@ return function(E,A)
         job.wave=Wave.new(job,s.radius)
         s.ribbon=job
     end
-    -- Shows a finished pulse again from the start: same surface, no new traces.
-    function R.replay(job)
-        local w=job.wave
-        local c,mid=A.resolve(job.component),A.resolve(job.materials[3])
-        if not (w and w.hidden and c and mid) then return false end
-        w.started,w.arrived,w.hidden=nil,nil,nil
-        job.replays=(job.replays or 0)+1
-        mid:SetScalarParameterValue(FName('AlphaScale01'),0)
-        mid:SetScalarParameterValue(FName('RGBScale01'),5)
-        c:SetMeshSectionVisible(2,true)
-        return true
-    end
     function R.release(job)
         local c=A.resolve(job.component)
         if c then
@@ -242,8 +230,8 @@ return function(E,A)
             if not w.started then
                 w.started=time
                 c:SetHiddenInGame(false,false);c:SetVisibility(true,false)
-                if not job.replays then E.log(string.format(job.pulse and 'placement pulse started: %d/%d ground samples'
-                    or 'Palbox wave started: %d/%d ground samples; wave -> bounce -> rise',w.hits,#w.points)) end
+                E.log(string.format(job.pulse and 'placement pulse started: %d/%d ground samples'
+                    or 'Palbox wave started: %d/%d ground samples; wave -> bounce -> rise',w.hits,#w.points))
             end
             if not w.arrived then
                 local p,done=Wave.progress(time-w.started)
@@ -259,10 +247,10 @@ return function(E,A)
                 local fade=1-smooth((time-w.arrived)/Wave.fade)
                 mid:SetScalarParameterValue(FName('AlphaScale01'),Wave.opacity*fade)
                 mid:SetScalarParameterValue(FName('RGBScale01'),5*fade)
-                if fade==0 then c:SetMeshSectionVisible(2,false);w.hidden=time end
+                if fade==0 then c:SetMeshSectionVisible(2,false);w.hidden=true end
             end
             if job.pulse then
-                if w.hidden and not job.keep then R.cleanup(s);E.log('placement pulse finished') end
+                if w.hidden then R.cleanup(s);E.log('placement pulse finished') end
                 return 0
             end
         end

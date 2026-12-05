@@ -19,11 +19,7 @@ return function(E,Motion)
     end
     local access={path=path,resolve=resolve,forget=function(p) objects[p]=nil end}
     local Ribbon=dofile(E.root..'src/ribbon.lua')(E,access)
-    local function active(s) return s.held or s.animation or s.ribbon end
-    -- A Palbox held for placing: a ground pulse to the radius it will have, again and again while
-    -- it stays still. The surface follows the Palbox but its heights do not, so a move removes it
-    -- at once; while the Palbox stays put the same surface replays without new terrain traces.
-    local HELD_GAP,HELD_STILL,HELD_MOVE=1.0,0.5,50
+    local function active(s) return s.animation or s.ribbon end
     local function now(actor)
         return resolve('/Script/Engine.Default__KismetSystemLibrary'):GetGameTimeInSeconds(actor)
     end
@@ -88,22 +84,6 @@ return function(E,Motion)
                             if t>=1 then
                                 scale(actor,s.radius,true);Motion.finish(s)
                                 E.log('upgrade animation settled at '..s.radius..' cm')
-                            end
-                        end
-                        if s.held then
-                            local v=actor.AreaRange:K2_GetComponentLocation()
-                            local a=s.at
-                            if not a or (v.X-a.X)^2+(v.Y-a.Y)^2+(v.Z-a.Z)^2>HELD_MOVE^2 then
-                                s.at,s.stillSince={X=v.X,Y=v.Y,Z=v.Z},time
-                                if s.ribbon then Ribbon.cleanup(s) end
-                            end
-                            local job=s.ribbon
-                            if not job then
-                                if time-s.stillSince>=HELD_STILL then
-                                    Ribbon.preparePulse(s,actor);s.ribbon.keep=true
-                                end
-                            elseif job.wave and job.wave.hidden and time>=job.wave.hidden+HELD_GAP then
-                                Ribbon.replay(job)
                             end
                         end
                         if s.ribbon then
@@ -174,20 +154,6 @@ return function(E,Motion)
             return pulse(s,actor)
         end
         return false
-    end
-    -- Called on each refresh for a Palbox in hand, with the radius its base will have.
-    function B.hold(actor,radius)
-        if E.config.placementPulse==false or E.config.resetToVanilla or not radius then return end
-        local key='held|'..path(actor)
-        local s=states[key]
-        if not s then
-            if dedicated(actor) then return end
-            s={held=true,actor=path(actor),radius=radius};states[key]=s
-        elseif s.radius~=radius then
-            Ribbon.cleanup(s);s.radius=radius;s.at=nil
-        end
-        s.live=true
-        schedule()
     end
     function B.beginRefresh() for _,s in pairs(states) do s.live=false end end
     function B.endRefresh()

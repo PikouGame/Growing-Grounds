@@ -343,7 +343,6 @@ return function(E)
             live[name] = true
             if radius then
                 scale(actor, radius)
-                if E.boundary then E.guard('placing pulse', function() E.boundary.hold(actor, radius) end) end
                 if placing[name] ~= radius then
                     placing[name] = radius
                     E.log(string.format('Palbox being placed: boundary shown at %.2f cm', radius))
