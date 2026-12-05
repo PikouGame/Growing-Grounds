@@ -7,7 +7,7 @@ a product decision, not proof that Python caused the quarantine or that a
 replacement archive will pass moderation.
 
 Recovery references (local Git)
-- codex/archive-automatic-backups at 0d2a249 preserves the exact complete source
+- Tag archive/automatic-backups-source (commit 0d2a249) preserves the exact complete source
   before removal, including BACKUPS.txt, src/backups.lua, backup-version.txt,
   tools/backup*.py, tools/save_backup.py and their tests.
 - Commit 3660d43, in the history of main, preserves the completed audit,
