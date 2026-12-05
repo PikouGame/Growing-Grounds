@@ -109,8 +109,8 @@ For 0.2.4, seen in game on a dedicated server with one client, in English: the
 eight-cell reward grid at base level 24, the Pal EXP slider in World Settings, the
 server granting Pal EXP to base Pals, two EXP scrolls earning no bonus, 537 of 629
 structures set to their base bonus, and the pulse when a Palbox is placed. Damage
-and repair on a raised structure, and EXP from generators and raids, are covered
-by automated checks only.
+and repair on a raised structure, EXP from generators and raids, and the World
+Settings rows at the end of the list are covered by automated checks only.
 
 For 0.2.3, seen in game on a dedicated server with one client, in English: the
 reward grid at base level 23, and the server log reporting 3 torches written and
