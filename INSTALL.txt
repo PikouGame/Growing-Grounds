@@ -117,7 +117,7 @@ Configuration
 
 
 Local/co-op hosts can change the range gain/cap, chest cap, Palbox starting/total
-counts, torch bonus, base Pal EXP bonus and structure health bonus beside native base/building controls in custom World Settings. Values save per world after native confirmation, in world-settings.ini.
+counts, torch bonus, base Pal EXP bonus and structure health bonus at the end of custom World Settings. Values save per world after native confirmation, in world-settings.ini.
 Dedicated servers use config.lua defaults unless that host has a per-world
 sidecar override. Server settings always control gameplay and the next-value UI.
 

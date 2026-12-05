@@ -409,8 +409,8 @@ W.change(growth,999);W.setup(menu,a,false)
 assert(growth.value==7,'cancel preserves the stored rate')
 print('PASS: independent per-upgrade gain/cap sliders, zero, bounds and cancel')
 
--- Insert the GG group after the native base/building settings and their warning.
--- Preserve all native widget identities, pending values, order and slot styles.
+-- The GG group goes after every native row: no native row is ever taken out and added back
+-- (Random Pal Mode lost its options that way). Native identities, values, order and styles stay.
 local ordered=obj('ordered',{children={},adds=0})
 ordered.GetChildrenCount,ordered.GetChildAt=panel.GetChildrenCount,panel.GetChildAt
 function ordered:AddChild(row)
@@ -440,20 +440,21 @@ local before=E.settings.get(a).growthPercentPerLevel
 W.setup(menu3,a,false)
 assert(#ordered.children==13)
 assert(ordered.children[1]==worker and ordered.children[2]==building and ordered.children[3]==caution)
-assert(ordered.children[4].Text_OptionTitle.text==Texts.get(language).rangeGrowthTitle)
-assert(ordered.children[8].Text_OptionTitle.text==Texts.get(language).palboxCapTitle)
-assert(ordered.children[9].Text_OptionTitle.text==Texts.get(language).torchCapTitle)
-assert(ordered.children[10].Text_OptionTitle.text==Texts.get(language).palExpCapTitle)
-assert(ordered.children[11].Text_OptionTitle.text==Texts.get(language).structureCapTitle)
-assert(ordered.children[12]==random and ordered.children[13]==travel)
+assert(ordered.children[4]==random and ordered.children[5]==travel,'native rows keep their places')
+assert(ordered.children[6].Text_OptionTitle.text==Texts.get(language).rangeGrowthTitle)
+assert(ordered.children[10].Text_OptionTitle.text==Texts.get(language).palboxCapTitle)
+assert(ordered.children[11].Text_OptionTitle.text==Texts.get(language).torchCapTitle)
+assert(ordered.children[12].Text_OptionTitle.text==Texts.get(language).palExpCapTitle)
+assert(ordered.children[13].Text_OptionTitle.text==Texts.get(language).structureCapTitle)
+assert(ordered.adds==13,'each native row added once, by the game: none taken out and added back')
 assert(random.pending==12345 and travel.pending==false and building.pending==444)
 assert(random.Slot.Padding.Left==31 and random.Slot.Padding.Bottom==12 and random.Slot.HorizontalAlignment==2)
 assert(travel.Slot.VerticalAlignment==1)
 local adds=ordered.adds
 W.setup(menu3,a,false);assert(ordered.adds==adds,'reopening never reparents an already positioned group')
-W.change(ordered.children[4],6);assert(ordered.adds==adds,'slider changes never rebuild native rows')
+W.change(ordered.children[6],6);assert(ordered.adds==adds,'slider changes never rebuild native rows')
 assert(E.settings.get(a).growthPercentPerLevel==before,'layout and draft changes do not save')
-print('PASS: group follows native bases/building warning; native order, draft values and style preserved; no repeat reparenting')
+print('PASS: group after the native rows; no native row moved; draft values and style preserved; no repeat reparenting')
 
 -- Setup may arrive before the reflected panel, example or row asset is ready.
 -- The ordinary reconciliation must complete the same draft without reopening.
@@ -476,15 +477,15 @@ for _,missing in ipairs({'panel','example','class'}) do
 end
 print('PASS: late panel/example/class complete setup through ordinary reconciliation')
 
-local removed=ordered.children[5]
+local removed=ordered.children[7]
 removed:RemoveFromParent()
-W.change(ordered.children[4],7)
-assert(#ordered.children==13 and ordered.children[5]~=removed)
-assert(ordered.children[5].Text_OptionTitle.text==Texts.get(language).rangeCapTitle,
-    'a recreated setting returns to the group instead of the end of the native list')
-assert(ordered.children[12]==random and ordered.children[13]==travel,
-    'repair still preserves native tail order and values')
-local repaired=ordered.children[5]
+W.change(ordered.children[6],7)
+assert(#ordered.children==13 and ordered.children[7]~=removed)
+assert(ordered.children[7].Text_OptionTitle.text==Texts.get(language).rangeCapTitle,
+    'a recreated setting returns to its place in the group')
+assert(ordered.children[4]==random and ordered.children[5]==travel,
+    'repair never moves a native row')
+local repaired=ordered.children[7]
 local capBefore=repaired.value
 W.change(removed,250)
 assert(repaired.value==capBefore,'events from a detached old setting cannot change the current draft')

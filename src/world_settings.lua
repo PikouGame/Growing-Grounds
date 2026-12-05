@@ -33,46 +33,29 @@ return function(E)
         sliders[entry.slider]=nil
         owned[path]=nil
     end
+    -- GG's rows stay after the game's own. A native row taken out and added back loses what the
+    -- menu filled in when it opened: Random Pal Mode came back blank and a new world was saved
+    -- without its randomizer (5 Dec. 2026). The panel can only append, so no native row is ever
+    -- moved; only GG's own rows are put back in order, at the end, when one was recreated.
     local function positionGroup(menu,state,panel)
         if state.positioned then return end
-        local anchor=E.valid(menu.WorldSettings_MaxBuildingLimitNum) and menu.WorldSettings_MaxBuildingLimitNum
-            or menu.WorldSettings_BaseCampWorkerNum
-        local anchorName=anchor:GetFullName()
-        local own,group,tail={},{},{}
+        local group={}
         for _,spec in ipairs(fields) do
-            local name=state.rows[spec.key]
-            own[name]=true;group[#group+1]=assert(findChild(panel,name),'Missing mod setting row')
+            group[#group+1]=assert(findChild(panel,state.rows[spec.key]),'Missing mod setting row')
         end
-        local anchorIndex
+        local first
         for i=0,panel:GetChildrenCount()-1 do
-            if panel:GetChildAt(i):GetFullName()==anchorName then anchorIndex=i;break end
+            if panel:GetChildAt(i):GetFullName()==group[1]:GetFullName() then first=i;break end
         end
-        if not anchorIndex then return end
-        -- Keep the game's caution text attached to its own setting.
-        while anchorIndex+1<panel:GetChildrenCount() and
-                panel:GetChildAt(anchorIndex+1):GetFullName():find('Overlay_Caution_',1,true) do
-            anchorIndex=anchorIndex+1
-        end
-        local already=true
+        local inOrder=first~=nil
         for i,row in ipairs(group) do
-            local child=panel:GetChildAt(anchorIndex+i)
-            if not E.valid(child) or child:GetFullName()~=row:GetFullName() then already=false;break end
+            if not inOrder then break end
+            local child=panel:GetChildAt(first+i-1)
+            if not E.valid(child) or child:GetFullName()~=row:GetFullName() then inOrder=false end
         end
-        if already then state.positioned=true;return end
-        for i=anchorIndex+1,panel:GetChildrenCount()-1 do
-            local child=panel:GetChildAt(i)
-            if not own[child:GetFullName()] then
-                local slot=child.Slot;local pad=slot.Padding
-                tail[#tail+1]={child=child,padding={Left=pad.Left,Top=pad.Top,Right=pad.Right,Bottom=pad.Bottom},
-                    horizontal=slot.HorizontalAlignment,vertical=slot.VerticalAlignment}
-            end
-        end
-        for _,row in ipairs(group) do row:RemoveFromParent() end
-        for _,entry in ipairs(tail) do entry.child:RemoveFromParent() end
-        for _,row in ipairs(group) do panel:AddChild(row):SetPadding({Left=8,Top=4,Right=5,Bottom=0}) end
-        for _,entry in ipairs(tail) do
-            local slot=panel:AddChild(entry.child)
-            slot:SetPadding(entry.padding);slot:SetHorizontalAlignment(entry.horizontal);slot:SetVerticalAlignment(entry.vertical)
+        if not inOrder then
+            for _,row in ipairs(group) do row:RemoveFromParent() end
+            for _,row in ipairs(group) do panel:AddChild(row):SetPadding({Left=8,Top=4,Right=5,Bottom=0}) end
         end
         state.positioned=true
     end
