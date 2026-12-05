@@ -51,31 +51,37 @@ See [INSTALL.txt](INSTALL.txt) for configuration and removal.
 Use your existing loader installation; the mod does not bundle UE4SS or require
 PalSchema. Steam Workshop deployment of this mod remains unverified.
 
-## What changes in 0.2.3-beta
+## What changes in 0.2.4-beta
 
-- **Torches burn longer.** Torches inside your base burn longer as it levels up:
-  +10% at base level 1, +350% at level 35 by default, so a torch lasts 4.5 times
-  its native time at the last level. The Torch, both Wall Torches, the Candle Stand,
-  the Fire Stand and both Fireplaces count; lamps and campfires do not. The new
-  setting `maxTorchBonusPercent` (0..1000; the slider moves in steps of 10) sets the bonus at the last
-  level, and 0 turns it off. The server decides it, and the longer time is applied
-  again after a restart.
-- **A tidier reward screen.** The Base Level Reward screen lays the rewards out in
-  two columns and three rows, one line each, with full-size numbers and a wider
-  section. The range row shows its percentage without metres in the grid.
+- **Pals that learn on the job.** The Pals working at a base earn more EXP as it
+  levels up: +2% at base level 1, +70% at level 35 by default, on top of what the
+  game gives them for their work. EXP items give what the game gives, no bonus.
+  The new setting `maxPalExpBonusPercent` (0..350; the slider moves in steps of 5)
+  sets the bonus at the last level, and 0 turns it off.
+- **Walls that hold.** What you build inside a base gets more HP as it levels up:
+  +10% at base level 1, +350% at level 35 by default, 4.5 times the native HP at
+  the last level. A damaged structure keeps its share of health when its maximum
+  grows. The new setting `maxStructureHealthBonusPercent` (0..1000; steps of 10)
+  sets the bonus at the last level, and 0 turns it off.
+- **A pulse when you place a Palbox**, from the Palbox to its boundary over the
+  terrain (`placementPulse=false` turns it off). Every ground pulse is a little
+  more opaque. Away from your bases, the Palbox you hold shows your guild's boundary.
+- The reward screen shows eight cells in four rows. Growing Grounds' World Settings
+  rows now sit at the end of the custom list: moving them left the game's Random
+  Pal Mode blank when creating a new world.
 
-**Update the server and every client together.** A 0.2.2-beta or older 0.2.x client
-on a 0.2.3-beta server loses the Palbox Boxes row and the outer boundary preview
-while the torch bonus is above 0 (range and chest rows still show); setting
-`maxTorchBonusPercent=0` on the server avoids that until everyone has updated.
-Existing settings keep their values; each world gains a maxTorchBonusPercent line at its next save, which older versions ignore.
+**Update the server and every client together.** A 0.2.3-beta client on a
+0.2.4-beta server shows neither new bonus and loses the outer boundary preview
+while the Pal EXP bonus is above 0; `maxPalExpBonusPercent=0` on the server avoids
+that until everyone has updated. Existing settings keep their values; each world
+gains the two new lines at its next save, which older versions ignore.
 
 If upgrading from 0.2.0-beta, first follow the
 [0.2.1-beta notes](publishing/release-0.2.1-beta.txt): preserve your settings,
 remove the GG launcher wrapper and replace the mod folder as explained in
 [INSTALL.txt](INSTALL.txt). The old `automaticBackups` option is ignored.
 
-See [release notes](publishing/release-0.2.3-beta.txt).
+See [release notes](publishing/release-0.2.4-beta.txt).
 Historical notes remain in [publishing/](publishing/).
 
 ## Testing and current limits
@@ -98,6 +104,13 @@ through Proton/Wine before the final audit refactor. Its centralized settings an
 widget-lifecycle fixes are covered by automated checks, but this final refactor
 has not yet had a native game session. Smaller starting Palbox capacities and
 their save/reload lifecycle remain unverified.
+
+For 0.2.4, seen in game on a dedicated server with one client, in English: the
+eight-cell reward grid at base level 24, the Pal EXP slider in World Settings, the
+server granting Pal EXP to base Pals, two EXP scrolls earning no bonus, 537 of 629
+structures set to their base bonus, and the pulse when a Palbox is placed. Damage
+and repair on a raised structure, and EXP from generators and raids, are covered
+by automated checks only.
 
 For 0.2.3, seen in game on a dedicated server with one client, in English: the
 reward grid at base level 23, and the server log reporting 3 torches written and

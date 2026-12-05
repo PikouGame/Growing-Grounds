@@ -1,0 +1,23 @@
+Growing Grounds 0.2.4-beta — Pals that learn, walls that hold
+
+- A fifth bonus: the Pals working at a base earn more EXP as the base levels up. By default +2% at base level 1 and +70% at level 35, on top of what the game gives them for their work. EXP items given to a Pal earn no bonus: they give what the game gives. New setting maxPalExpBonusPercent (0..350%, slider in steps of 5; 0 turns it off).
+- A sixth bonus: what you build inside a base gets more HP as the base levels up. By default +10% at base level 1 and +350% at level 35, so a structure has 4.5 times its native HP at the last level; a damaged structure keeps its share of health when its maximum grows. New setting maxStructureHealthBonusPercent (0..1000%, slider in steps of 10; 0 turns it off).
+- The Base Level Reward screen shows eight cells in four rows, one line each.
+- When you place a Palbox, one ground pulse runs from it to its boundary, over the terrain. placementPulse=false turns it off. Every ground pulse, the upgrade one included, is a little more opaque.
+- Away from your bases, the Palbox you hold now shows your guild's boundary instead of the game's.
+- Growing Grounds' World Settings rows now sit at the end of the custom list. Moving them under the building settings took the game's rows below out and back in, which left Random Pal Mode blank when creating a new world.
+- Existing settings keep their values; each world gains the two new lines in world-settings.ini at its next save, which older versions ignore. A config.lua without the new lines uses the defaults.
+
+Updating
+Close the game/server and keep a world backup. Keep config.lua and world-settings.ini / .bak, then replace the BaseRangeGrowth folder on host/server and clients. UPDATE THE SERVER AND ALL CLIENTS TOGETHER: a 0.2.3-beta client on a 0.2.4-beta server keeps its rows but shows neither new bonus and loses the outer boundary preview of the Base Upgrade screen while the Pal EXP bonus is above 0. Setting maxPalExpBonusPercent=0 on the server avoids the preview loss until everybody has updated. Coming from 0.2.2-beta or older, follow the 0.2.3-beta update notes first.
+
+Removing the mod
+The reset described in INSTALL.txt also gives structures their native HP back (a damaged structure keeps its share of health) and hides the two new rows. EXP already earned stays.
+
+Validation
+Seen in game on a dedicated server with one client, in English, through Proton/Wine: the eight-cell reward grid at base level 24 ("Base Pal EXP 48% >> 50%", "Structure Health 240% >> 250%"); the Pal EXP slider in World Settings; the server log granting Pal EXP to base Pals; two EXP scrolls given to a base Pal earning no bonus; the server setting 537 of 629 structures to their base bonus; the pulse when a Palbox is placed. A frame recording during that pulse showed no slowdown while it plays and one 48 ms frame when the new base appears. Damage and repair on a raised structure, EXP from generators and raids, and non-English layouts are covered by automated checks only. Physical Windows and Workshop installation remain unverified. No FPS benchmark is claimed.
+
+We'd love your comments, experiences and bug reports so we can investigate and improve Growing Grounds:
+https://www.nexusmods.com/palworld/mods/6047?tab=posts
+https://www.curseforge.com/palworld/lua-code-mods/growing-grounds
+https://github.com/leloraxe/Growing-Grounds/issues

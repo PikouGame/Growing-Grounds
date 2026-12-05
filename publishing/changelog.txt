@@ -1,3 +1,13 @@
+Growing Grounds 0.2.4-beta — Pals that learn, walls that hold
+
+- Fifth bonus: the Pals working at a base earn more EXP as it levels up, +2% at level 1 to +70% at level 35 by default. EXP items earn no bonus. New setting maxPalExpBonusPercent (0..350%, slider in steps of 5; 0 = off).
+- Sixth bonus: what you build inside a base gets more HP, +10% at level 1 to +350% at level 35 by default (4.5 times the native HP). New setting maxStructureHealthBonusPercent (0..1000%, steps of 10; 0 = off).
+- The reward screen shows eight cells in four rows. A ground pulse runs to the boundary when you place a Palbox (placementPulse=false turns it off); every ground pulse is a little more opaque. Away from your bases, the Palbox you hold shows your guild's boundary.
+- World Settings rows now sit at the end of the custom list: moving them left Random Pal Mode blank when creating a new world.
+
+Updating
+Close the game/server and keep a world backup. Keep config.lua and world-settings.ini / .bak, then replace the BaseRangeGrowth folder on host/server and clients. Update the server and all clients together: a 0.2.3-beta client on a 0.2.4-beta server shows neither new bonus and loses the outer boundary preview while the Pal EXP bonus is above 0; maxPalExpBonusPercent=0 on the server avoids that.
+
 Growing Grounds 0.2.3-beta — torches burn longer
 
 - A fourth bonus: torches inside your base burn longer as the base levels up. By default +10% at base level 1 and +350% at level 35 (4.5 times the native time). The Torch, both Wall Torches, the Candle Stand, the Fire Stand and both Fireplaces count; lamps and campfires do not. New setting maxTorchBonusPercent (0..1000%, slider in steps of 10; 0 = off). The server decides it and applies it again after a restart.
