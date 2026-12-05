@@ -236,7 +236,7 @@ return function(E,A)
             if not w.arrived then
                 local p,done=Wave.progress(time-w.started)
                 mid:SetScalarParameterValue(FName('OffsetV_01'),0.45*p)
-                mid:SetScalarParameterValue(FName('AlphaScale01'),smooth((time-w.started)/0.12))
+                mid:SetScalarParameterValue(FName('AlphaScale01'),Wave.opacity*smooth((time-w.started)/0.12))
                 if done then
                     w.arrived=time
                     if s.animation then s.animation.waiting=nil;s.animation.start=time end
@@ -245,7 +245,7 @@ return function(E,A)
                 return 0
             elseif not w.hidden then
                 local fade=1-smooth((time-w.arrived)/Wave.fade)
-                mid:SetScalarParameterValue(FName('AlphaScale01'),fade)
+                mid:SetScalarParameterValue(FName('AlphaScale01'),Wave.opacity*fade)
                 mid:SetScalarParameterValue(FName('RGBScale01'),5*fade)
                 if fade==0 then c:SetMeshSectionVisible(2,false);w.hidden=true end
             end

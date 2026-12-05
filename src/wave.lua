@@ -1,6 +1,7 @@
 -- Static terrain surface for the Palbox pulse. The material moves the light;
 -- geometry and ground traces never run again during the visible sweep.
-local W={duration=2.4,fade=0.3}
+-- opacity: peak alpha of the ground light, for every pulse (upgrade, placed, being placed).
+local W={duration=2.4,fade=0.3,opacity=1.3}
 function W.new(job,radius)
     radius=radius or job.radius
     local w={rings={},points={},nextPoint=1,hits=0,radius=radius}

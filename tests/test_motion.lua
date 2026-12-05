@@ -488,14 +488,17 @@ for _,p in ipairs(component.geometry[3].vertices) do
 end
 near(farthest,5075)
 local sweepTraces=traces
+local peak=0
 while not pulseEvents.finished and time-pulseEvents.started<5 do
     frame(time+0.016)
+    if component.alive then peak=math.max(peak,component.materials[3].AlphaScale01 or 0) end
     near(actor.AreaRange.RelativeScale3D.X,101.5)
     assert(traces==sweepTraces,'the visible pulse only changes material values')
 end
 assert(pulseEvents.finished and pulseEvents.finished-pulseEvents.started<W.duration+W.fade+0.1)
 assert(not component.alive and #queue==0 and not pulseEvents.other and #errors==0,table.concat(errors,';'))
 assert(traces-pulseTraces<1500,'bounded terrain sampling: '..(traces-pulseTraces))
+near(peak,W.opacity);assert(W.opacity>1,'the ground light is more opaque than before')
 E.config.placementPulse=false
 assert(place('off',true)==false and #queue==0,'placementPulse=false turns it off')
 E.config.placementPulse=nil;dedicated=true
