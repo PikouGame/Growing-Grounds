@@ -209,10 +209,15 @@ do
     -- Nobody is placing a Palbox: no guild is asked, as on a dedicated server.
     RT.updatePlacing(boxes,byId,held)
     assert(asked==0 and #logs==0,'idle refreshes read nothing for the placement boundary')
+    local holds={}
+    local savedBoundary=E.boundary
+    E.boundary={hold=function(a,r) holds[#holds+1]={actor=a,radius=r} end}
     local ghost=box(SIMULATION,nil)
     boxes[#boxes+1]=ghost
     RT.updatePlacing(boxes,byId,held)
     shown(ghost,6160)
+    assert(#holds==1 and holds[1].actor==ghost and holds[1].radius==6160,'the Palbox in hand gets its repeating pulse')
+    E.boundary=savedBoundary
     assert(#logs==1 and logs[1]=='Palbox being placed: boundary shown at 6160.00 cm',tostring(logs[1]))
     for i=1,3 do native(boxes[i]) end -- placed Palboxes belong to updateRing
     for _=1,20 do RT.updatePlacing(boxes,byId,held) end

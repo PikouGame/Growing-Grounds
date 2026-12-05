@@ -507,3 +507,54 @@ dedicated=false;E.config.resetToVanilla=true
 assert(place('reset',true)==false and #queue==0)
 E.config.resetToVanilla=nil
 print('PASS: placement pulse: one ground sweep at the base radius, bounded setup, no bounce or rise, cleanup, switches')
+
+-- A Palbox held for placing: the pulse repeats while it stays still, replays without new
+-- traces, disappears when it moves, and stops when it leaves the hand.
+pulseEvents={}
+local held={}
+E.log=function(message)
+    if message:find('placement pulse started',1,true) then held.logs=(held.logs or 0)+1 end
+end
+B=dofile(root..'src/boundary.lua')(E,M)
+time=time+10
+local where={X=100,Y=200,Z=300}
+actor.AreaRange.K2_GetComponentLocation=function() return {X=where.X,Y=where.Y,Z=where.Z} end
+local function hold(r) B.beginRefresh();B.hold(actor,r);B.endRefresh() end
+local c0,t0=created,traces
+hold(4000)
+local heldAt=time
+pump(time,20)
+assert(created==c0 and traces==t0,'nothing is built before the Palbox has stayed still half a second')
+local function visible() return component and component.alive and component.sectionVisible[2] and (component.materials[3].AlphaScale01 or 0)>0 end
+while not visible() and time-heldAt<3 do frame(time+0.016) end
+assert(visible() and time-heldAt>=0.5 and time-heldAt<1.5,'first pulse soon after the Palbox stays still')
+local first,builtTraces,builtSections=component,traces,sections
+-- Wait for it to finish, then for the next one: same component, no traces, no sections.
+while component.sectionVisible[2] and time-heldAt<6 do frame(time+0.016) end
+local hiddenAt=time
+assert(not component.sectionVisible[2] and component.alive,'hidden after the sweep, kept for the next')
+pump(time,30);assert(not component.sectionVisible[2],'a gap between two pulses')
+while not visible() and time-hiddenAt<3 do frame(time+0.016) end
+assert(time-hiddenAt>=1.0 and time-hiddenAt<1.1,"one second between two pulses, got "..(time-hiddenAt))
+assert(visible() and component==first and traces==builtTraces and sections==builtSections,
+    'the next pulse replays the same surface without new traces or sections')
+assert(held.logs==1,'one log line for a held Palbox, not one per pulse')
+-- A small drift keeps the surface; a real move removes it at once, and it comes back once still.
+where.X=where.X+30;frame(time+0.016);assert(first.alive,'a drift under 50 cm keeps it')
+where.X=where.X+100;frame(time+0.016)
+assert(not first.alive,'a move removes the pulse at once')
+local movedAt=time
+while not (component~=first and visible()) and time-movedAt<4 do frame(time+0.016) end
+assert(component~=first and visible() and time-movedAt>=0.5,'rebuilt where the Palbox now stands')
+-- The new radius rebuilds; leaving the hand cleans up and stops the ticks.
+local second=component
+hold(4200);frame(time+0.016);assert(not second.alive,'a new radius rebuilds')
+B.beginRefresh();B.endRefresh();frame(time+0.016)
+assert(#queue==0 and not (component.alive),'no Palbox in hand: cleaned up, no more ticks')
+-- Off, reset or dedicated: nothing.
+E.config.placementPulse=false;hold(4000);assert(#queue==0,'placementPulse=false')
+E.config.placementPulse=nil;E.config.resetToVanilla=true;hold(4000);assert(#queue==0,'reset')
+E.config.resetToVanilla=nil;dedicated=true;hold(4000);assert(#queue==0,'dedicated');dedicated=false
+B.beginRefresh();B.endRefresh()
+assert(#errors==0,table.concat(errors,';'))
+print('PASS: a Palbox held still pulses again and again on one surface; a move removes it; off when released')

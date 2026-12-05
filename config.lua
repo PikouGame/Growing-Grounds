@@ -50,7 +50,8 @@ return {
     upgradeWave = true,
     -- Height in centimetres above the sampled terrain profile (kept within 100..2000).
     upgradeEffectHeight = 600,
-    -- One blue ground pulse from a Palbox you just placed to its boundary, over the terrain.
+    -- Blue ground pulses to the boundary, over the terrain: repeated while you hold a Palbox
+    -- still to place it, and once when you place it.
     -- Independent of the upgrade options above.
     placementPulse = true,
 }
