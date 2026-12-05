@@ -228,7 +228,19 @@ do
     -- Only another guild's base in sight: a client cannot know its own radius, the game's stays.
     local lone=box(SIMULATION,nil)
     RT.updatePlacing({boxes[3],lone},byId,other)
-    native(lone);assert(#logs==2)
+    native(lone);assert(#logs==3 and logs[3]:find('radius is unknown',1,true),tostring(logs[3]))
+    RT.updatePlacing({boxes[3],lone},byId,other);assert(#logs==3,'said once per Palbox in hand')
+    -- Away from its bases a client has their models but not their Palboxes: its guild names them.
+    local myGuild={A=40,B=0,C=0,D=0}
+    held.GetGroupIdBelongTo=function() return myGuild end
+    full.GetGroupIdBelongTo=function() return myGuild end
+    other.GetGroupIdBelongTo=function() return {A=41,B=0,C=0,D=0} end
+    util.GetLocalPlayerUID=function() return {A=5,B=6,C=7,D=8} end
+    util.GetGuildByPlayerUId=function() return obj({GetId=function() return myGuild end}) end
+    local far=box(SIMULATION,nil)
+    RT.updatePlacing({far},byId,obj({authority=false}))
+    shown(far,6300)
+    util.GetLocalPlayerUID,util.GetGuildByPlayerUId=nil,nil
     -- No base at all on the machine that holds the rules: the guild's level gives the radius.
     local uid={A=5,B=6,C=7,D=8}
     local guild=obj({GetBaseCampLevel=function() return 20 end})

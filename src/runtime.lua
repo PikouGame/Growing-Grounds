@@ -302,6 +302,22 @@ return function(E)
         -- The guild's bases already have it, written by the server. The largest is the one no
         -- neighbour holds back, as a new base stands clear of every other.
         if best then return best end
+        -- Away from the guild's bases a client has their models but not their Palboxes:
+        -- the local player's guild names its bases among the models.
+        local found, group = pcall(function()
+            local id = utility():GetLocalPlayerUID(context)
+            local guild = utility():GetGuildByPlayerUId(context, {A=id.A, B=id.B, C=id.C, D=id.D})
+            return E.valid(guild) and guid(guild:GetId()) or nil
+        end)
+        if found and group then
+            for _, base in pairs(byId) do
+                local ok, radius = pcall(function()
+                    if guid(base:GetGroupIdBelongTo()) == group then return base:GetRange() end
+                end)
+                if ok and positive(radius) and (not best or radius > best) then best = radius end
+            end
+            if best then return best end
+        end
         -- No base to read it from: only the machine that holds the rules can work it out.
         if not E.valid(context) or not R.isAuthority(context) then return end
         local id = utility():GetLocalPlayerUID(context)
@@ -332,6 +348,9 @@ return function(E)
                     placing[name] = radius
                     E.log(string.format('Palbox being placed: boundary shown at %.2f cm', radius))
                 end
+            elseif placing[name] ~= false then
+                placing[name] = false
+                E.log('Palbox being placed: the guild radius is unknown here; the game\'s boundary stays')
             end
         end
         for name in pairs(placing) do if not live[name] then placing[name] = nil end end
