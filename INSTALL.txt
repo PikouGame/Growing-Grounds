@@ -132,8 +132,8 @@ sidecar override. Server settings always control gameplay and the next-value UI.
 
 With the standard 35m radius and the default cap: level 8 = 44.8m, level 11 =
 49m, level 26 = 70m, level 35 = 70m. Each level's bonus is a whole percent
-of the original radius. The UI shows the bonus above 100%, with metres rounded to a
-tenth. Level 10 displays 26% 44.1m -> 29% 45.2m. At maximum game level, the next
+of the original radius. The UI shows the bonus above 100% as a whole percent,
+without metres. Level 10 displays 36% -> 40%. At maximum game level, the next
 value is hidden. On a client, while the server's preview
 is missing or out of date, Base Upgrade keeps its last complete Growing Grounds values,
 or shows no Growing Grounds row on a first open.
@@ -143,8 +143,8 @@ New Palboxes reserve two maximum radii (140m by default), across guilds and
 heights, for PvE and PvP. Stronger native restrictions remain. Existing nearby
 bases share free growth space and may reach a lower cap. Originally overlapping
 circles receive no extra growth. Bases are never moved or deleted.
-Clients read the server radius; only the visible boundary bounces. One invisible,
-non-ticking native component per Palbox carries the server's next-value preview
+Clients read the server radius; only the visible boundary bounces. Two invisible,
+non-ticking native components per Palbox carry the server's next-value preview
 through its existing network channel. No added ports, chat messages or save models.
 Temporary raid bases, decay, spawning and unrelated collisions are untouched.
 
@@ -175,7 +175,7 @@ boxes only.
 The reset also gives torches their native burn time back for their next lighting; a
 torch that is already lit keeps the time it had until it goes out.
 While reset is on, the Base Level Reward screen hides every Growing Grounds row:
-range, chest, Palbox boxes and torch.
+range, chest, Palbox boxes, torch, Pal EXP and structure health.
 Before removing GG, each player must also join with reset enabled and move
 all Pals out of bonus Palbox boxes into the original boxes, then close the
 Palbox. Offline players are not checked by an online player’s reset.
@@ -187,7 +187,7 @@ pre-install world backup, which also rolls back progress since that backup.
 
 Compatibility and verification
 Default total-box rewards and dedicated-server previews were checked natively.
-Smaller starting sizes/save-reload and the latest audit refactor in game are
+Smaller starting sizes and their save/reload are
 NOT VERIFIED yet; test those configurations on a world copy. The previous 0.2.0-beta expansion was checked in
 solo and dedicated-server sessions. Update server and clients together; an older
 client cannot display the new total-cap preview.
@@ -208,8 +208,9 @@ full removal/reset and other range mods still need broader live testing.
 See README.md for credits, licensing and compatibility details.
 
 We'd love your comments, experiences and bug reports so we can investigate and
-improve the mod: https://www.nexusmods.com/palworld/mods/6047?tab=posts
-or https://www.curseforge.com/palworld/lua-code-mods/growing-grounds
+improve the mod: https://www.nexusmods.com/palworld/mods/6047?tab=posts,
+https://www.curseforge.com/palworld/lua-code-mods/growing-grounds or
+https://github.com/leloraxe/Growing-Grounds/issues
 Please remove personal information before sharing logs.
 
 Replacing a build with GG automatic backups

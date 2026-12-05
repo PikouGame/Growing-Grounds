@@ -109,8 +109,8 @@ five rows were also checked in game.
 
 Default 0.2.1 rewards and the five World Settings controls were checked natively
 through Proton/Wine before the final audit refactor. Its centralized settings and
-widget-lifecycle fixes are covered by automated checks, but this final refactor
-has not yet had a native game session. Smaller starting Palbox capacities and
+widget-lifecycle fixes are covered by automated checks, and 0.2.2 to 0.2.4, built on
+them, ran in game on a dedicated server. Smaller starting Palbox capacities and
 their save/reload lifecycle remain unverified.
 
 For 0.2.4, seen in game on a dedicated server with one client, in English: the
@@ -176,9 +176,9 @@ is ignored. Animations start automatically after a qualifying base upgrade.
 
 We'd love to see how Growing Grounds fits into your world! Leave a comment,
 share a clip, or report a bug on
-[Nexus Mods](https://www.nexusmods.com/palworld/mods/6047?tab=posts) or
-[CurseForge](https://www.curseforge.com/palworld/lua-code-mods/growing-grounds)
-so we can investigate and improve it. Game/UE4SS versions, your host/client setup
+[Nexus Mods](https://www.nexusmods.com/palworld/mods/6047?tab=posts),
+[CurseForge](https://www.curseforge.com/palworld/lua-code-mods/growing-grounds) or
+[GitHub](https://github.com/leloraxe/Growing-Grounds/issues) so we can investigate and improve it. Game/UE4SS versions, your host/client setup
 and steps to reproduce a problem are especially helpful. Please remove personal
 information from logs before sharing them.
 
@@ -200,6 +200,11 @@ lua tests/test_ui.lua ./
 lua tests/test_wave.lua ./
 lua tests/test_motion.lua ./
 lua tests/test_texts.lua ./
+lua tests/test_torch.lua ./
+lua tests/test_pal_exp.lua ./
+lua tests/test_structure_health.lua ./
+lua tests/test_reward_flow.lua ./
+python3 tests/test_release.py
 python3 tools/release.py
 ```
 
