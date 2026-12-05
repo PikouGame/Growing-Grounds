@@ -253,9 +253,8 @@ def palbox_card(data):
     return svg("palbox",body,"Illustrated default regular Palbox capacity: 32 starting boxes and 64 total at level 35. The cap includes the start; it is not 64 extra boxes. Not a game screenshot.")
 
 # PK's Base Level Reward screen at base level 23 on 2026-11-28, client cfc56f8: Torch Burn Time
-# 230% to 240% in the reward grid. TORCH_CROP keeps the title and the six rows, inside the panel.
+# 230% to 240% in the reward grid; the card shows that one cell (TORCH_CELL).
 TORCH_CAPTURE = "assets/showcase/growing-grounds-torch-rewards.png"
-TORCH_CROP = (150, 88, 850, 232)
 TORCH_LEVEL, TORCH_NOW, TORCH_NEXT = 23, 230, 240
 
 
@@ -280,14 +279,7 @@ def torch_card(data):
         body += [line(x,base+3,x,base+12,MUTED),text(x,base+38,str(level),22,MINT,anchor="middle")]
     body += [text(left+(TORCH_LEVEL-1)*17.5+6.5,base-torch[TORCH_LEVEL]*unit-14,f"+{TORCH_NOW}%",25,WHITE,600,True,anchor="middle"),
              text(left+17*17.5,base+38,"Base level",22,MUTED,italic=True,anchor="middle")]
-    # The game's own reward screen at the captured level, cropped to its rows and left otherwise untouched.
-    left_px,upper,right_px,lower=TORCH_CROP
-    crop=OUT/"growing-grounds-torch-window.png"
-    Image.open(ROOT/TORCH_CAPTURE).crop(TORCH_CROP).save(crop)
-    w=760
-    h=round((lower-upper)*w/(right_px-left_px))
-    body.append(f'<image x="{1212-w}" y="474" width="{w}" height="{h}" preserveAspectRatio="none" '
-                f'xlink:href="data:image/png;base64,{base64.b64encode(crop.read_bytes()).decode()}"/>')
+    cell_capture(body, "torch", TORCH_CAPTURE, TORCH_CELL, f"In the game's reward screen at base level {TORCH_LEVEL}")
     body += [text(68,510,"Torch, Wall Torches,",25,MUTED,italic=True),text(68,543,"Candle Stand, Fire Stand,",25,MUTED,italic=True),
              text(68,576,"Fireplaces \u2014 not lamps",25,MUTED,italic=True),text(68,609,"or campfires.",25,MUTED,italic=True)]
     body.append(footer("Default progression \u2022 Inside your bases only \u2022 0 turns it off"))
@@ -295,7 +287,9 @@ def torch_card(data):
 
 
 GRID_CAPTURE = "assets/showcase/growing-grounds-grid-24.png"
-GRID_CROP = (25, 86, 715, 266)
+EXP_CELL = (26, 230, 366, 264)        # "Base Pal EXP 48% >> 50%"
+STRUCTURE_CELL = (374, 230, 714, 264)  # "Structure Health 240% >> 250%"
+TORCH_CELL = (504, 196, 844, 230)      # "Torch Burn Time 230% >> 240%", in TORCH_CAPTURE
 GRID_LEVEL = 24
 
 
@@ -315,14 +309,15 @@ def bars(body, series, highlight, label, left=600, base=410, top_px=190):
              text(left + 17 * 17.5, base + 38, "Base level", 22, MUTED, italic=True, anchor="middle")]
 
 
-def grid_capture(body, name):
-    # The game's own reward screen at base level 24, cropped to its eight cells and left otherwise untouched.
+def cell_capture(body, name, source, box, caption, y=500, scale=1.5):
+    # One cell of the game's own reward screen, cropped and left otherwise untouched: each card shows
+    # only its own reward, so the grid never repeats from card to card.
     crop = OUT / f"growing-grounds-{name}-window.png"
-    Image.open(ROOT / GRID_CAPTURE).crop(GRID_CROP).save(crop)
-    left_px, upper, right_px, lower = GRID_CROP
-    w = 640
-    h = round((lower - upper) * w / (right_px - left_px))
-    body.append(f'<image x="{1212-w}" y="{628-h}" width="{w}" height="{h}" preserveAspectRatio="none" '
+    Image.open(ROOT / source).crop(box).save(crop)
+    w = round((box[2] - box[0]) * scale)
+    h = round((box[3] - box[1]) * scale)
+    body.append(text(1212, y - 14, caption, 22, MUTED, italic=True, anchor="end"))
+    body.append(f'<image x="{1212-w}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" '
                 f'xlink:href="data:image/png;base64,{base64.b64encode(crop.read_bytes()).decode()}"/>')
 
 
@@ -340,7 +335,7 @@ def palexp_card(data):
     body += [text(66, 300, f"+{last}%", 132, weight=700, italic=True),
              text(70, 350, "EXP by level 35", 32, TURQ, italic=True)]
     bars(body, series, GRID_LEVEL, f"+{series[GRID_LEVEL]:g}%")
-    grid_capture(body, "palexp")
+    cell_capture(body, "palexp", GRID_CAPTURE, EXP_CELL, f"In the game's reward screen at base level {GRID_LEVEL}")
     body += [text(68, 510, "Pals working at a base.", 25, MUTED, italic=True),
              text(68, 543, "EXP items give what", 25, MUTED, italic=True),
              text(68, 576, "the game gives.", 25, MUTED, italic=True)]
@@ -357,7 +352,7 @@ def structure_card(data):
              text(70, 350, "structure HP by level 35", 32, TURQ, italic=True),
              text(70, 396, f"{(100+last)/100:g} \u00d7 the native HP", 28, MINT, italic=True)]
     bars(body, series, GRID_LEVEL, f"+{series[GRID_LEVEL]:g}%")
-    grid_capture(body, "structure")
+    cell_capture(body, "structure", GRID_CAPTURE, STRUCTURE_CELL, f"In the game's reward screen at base level {GRID_LEVEL}")
     body += [text(68, 510, "What you build", 25, MUTED, italic=True),
              text(68, 543, "inside your bases.", 25, MUTED, italic=True)]
     body.append(footer("Default progression \u2022 Inside your bases only \u2022 0 turns it off"))
