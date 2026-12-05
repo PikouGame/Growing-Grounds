@@ -36,6 +36,8 @@ local cap=70
 E.runtime={isAuthority=function(b)return b.authority~=false end,levels=function()return 35 end,
     policy=function()return {maxPalExpBonusPercent=cap} end}
 E.objects={all=function(name)return lists[name] or {} end}
+local hooks={}
+RegisterHook=function(path,pre,post)hooks[path]=pre end
 local function new()return dofile(root..'src/pal_exp.lua')(E)end
 local X=new()
 local clock=1000
@@ -153,3 +155,45 @@ for _=1,70 do pass() end
 assert(#logs==1,'no report when nothing was granted')
 assert(#errors==0,table.concat(errors,' | '))
 print('PASS: one report line per 5 minutes with EXP granted, none otherwise')
+
+-- An item used on a base Pal is not base work: its EXP gets no bonus, the Pal's next gains do.
+X=new();logs={}
+local USE='/Script/Pal.PalItemUseProcessor:UseItemToCharacter_ServerInternal'
+assert(hooks[USE],'the item use is hooked on the server function')
+local function target(handle)return {get=function()return {InstanceId=handle.ID.InstanceId} end} end
+local s13,p13=pal(0)
+local s14,p14=pal(0)
+lists.PalBaseCampModel={base(35,{s13,s14})}
+pass()
+hooks[USE](nil,nil,target(s13.Handle))
+p13.SaveParameter.Exp=1000;p14.SaveParameter.Exp=100;pass()
+assert(p13:GetExp()==1000,'an EXP item gives what the game gives, got '..p13:GetExp())
+assert(p14:GetExp()==170,'another Pal keeps its bonus meanwhile')
+assert(logs[1]=='Pal EXP bonus: +1000 EXP after an item use, left without bonus',tostring(logs[1]))
+-- After the hold, the Pal's own gains earn again, counted from the EXP the item left.
+pass();pass()
+p13.SaveParameter.Exp=1100;pass()
+assert(p13:GetExp()==1170,'after the hold +100 earns +70, got '..p13:GetExp())
+-- The hold lasts 10 seconds: gains in that time earn nothing, the first pass after it earns again.
+X.onItemUse(target(s13.Handle),clock)
+p13.SaveParameter.Exp=p13:GetExp()+1;pass()
+p13.SaveParameter.Exp=p13:GetExp()+1;pass()
+assert(p13:GetExp()==1172,'two +1 gains within the hold earn nothing, got '..p13:GetExp())
+pass();p13.SaveParameter.Exp=1272;pass()
+assert(p13:GetExp()==1342,'past the hold +100 earns +70, got '..p13:GetExp())
+
+-- A use the passes have not reached yet still holds at least one pass, even late.
+hooks[USE](nil,nil,target(s13.Handle))
+clock=clock+60;p13.SaveParameter.Exp=2342;X.refresh(clock)
+assert(p13:GetExp()==2342,'a late pass still takes the item gain as baseline')
+p13.SaveParameter.Exp=2442;pass();assert(p13:GetExp()==2512,'then the bonus is back')
+-- A clock set back does not hold a Pal for ever.
+hooks[USE](nil,nil,target(s13.Handle))
+X.refresh(clock-3600);clock=clock-3600
+p13.SaveParameter.Exp=2612;pass();assert(p13:GetExp()==2682,'a clock set back ends the hold')
+-- A party Pal (never at a base) is forgotten; a junk target is ignored without an error.
+local s15=pal(0)
+hooks[USE](nil,nil,target(s15.Handle));pass();pass();pass()
+hooks[USE](nil,nil,'junk');hooks[USE](nil,nil,nil);pass()
+assert(#errors==0,table.concat(errors,' | '))
+print('PASS: an item used on a base Pal earns no bonus; its later gains and other Pals do')
