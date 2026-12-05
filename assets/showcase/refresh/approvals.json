@@ -60,9 +60,10 @@
     "settings": {
       "status": "approved locally by PK; not published",
       "approved_date": "2026-12-05",
+      "note": "redrawn with the mod's own icons; PK: \"Yes, publish it\"",
       "files": {
-        "assets/showcase/refresh/growing-grounds-settings.svg": "a4fd55393d64570108594f82b893cfef05f8eb603261b794456d740c442daa39",
-        "assets/showcase/refresh/growing-grounds-settings.png": "bc63c588b1c67f2183f3f4a055cef621fc749cf298a8523dd082b61aa5b4d81b"
+        "assets/showcase/refresh/growing-grounds-settings.svg": "dffd14fb67af264e62397112504a45d958c8adfe3e6ec6b665cf9d7ec6299c01",
+        "assets/showcase/refresh/growing-grounds-settings.png": "e3e1a77c38d787f60970e82258c3a733fb9dc34bb65701b51c85defb117cbf93"
       }
     }
   }
