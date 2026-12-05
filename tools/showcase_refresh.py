@@ -372,15 +372,16 @@ SETTINGS_BOARD = {
 def settings_card(data):
     # The shared settings board (tools/settings_board.py, from Reprisal), with the values the code gives.
     def pct(v): return f"+{v:g}%"
+    def icon(name): return str(ROOT / "assets" / f"{name}.svg")  # the icons the game shows on the reward rows
     rows = [
-        ("range", "Range bonus per base upgrade", f"+{data['growthPercentPerLevel']:g}%", data["growthPercentPerLevel"], 0, data["limit_growthPercentPerLevel"], ("Off", pct(data["limit_growthPercentPerLevel"]))),
-        ("radius", "Maximum range bonus", pct(data["maxRangeBonusPercent"]), data["maxRangeBonusPercent"], 0, data["limit_maxRangeBonusPercent"], ("Off", pct(data["limit_maxRangeBonusPercent"]))),
-        ("chest", "Maximum bonus chest slots", f"{data['maxChestBonusSlots']:g}", data["maxChestBonusSlots"], 0, data["limit_maxChestBonusSlots"], ("Off", f"{data['limit_maxChestBonusSlots']:g}")),
-        ("grid", "Starting Palbox boxes", f"{data['startingPalboxBoxes']:g}", data["startingPalboxBoxes"], 1, data["limit_maxPalboxBoxes"], ("1", f"{data['limit_maxPalboxBoxes']:g}")),
-        ("grid", "Maximum total Palbox boxes", f"{data['maxPalboxBoxes']:g}", data["maxPalboxBoxes"], 1, data["limit_maxPalboxBoxes"], ("1", f"{data['limit_maxPalboxBoxes']:g}")),
-        ("torch", "Maximum torch burn time bonus", pct(data["maxTorchBonusPercent"]), data["maxTorchBonusPercent"], 0, data["limit_maxTorchBonusPercent"], ("Off", pct(data["limit_maxTorchBonusPercent"]))),
-        ("star", "Maximum base Pal EXP bonus", pct(data["maxPalExpBonusPercent"]), data["maxPalExpBonusPercent"], 0, data["limit_maxPalExpBonusPercent"], ("Off", pct(data["limit_maxPalExpBonusPercent"]))),
-        ("heart", "Maximum structure health bonus", pct(data["maxStructureHealthBonusPercent"]), data["maxStructureHealthBonusPercent"], 0, data["limit_maxStructureHealthBonusPercent"], ("Off", pct(data["limit_maxStructureHealthBonusPercent"]))),
+        (icon("base-range"), "Range bonus per base upgrade", f"+{data['growthPercentPerLevel']:g}%", data["growthPercentPerLevel"], 0, data["limit_growthPercentPerLevel"], ("Off", pct(data["limit_growthPercentPerLevel"]))),
+        (icon("base-range"), "Maximum range bonus", pct(data["maxRangeBonusPercent"]), data["maxRangeBonusPercent"], 0, data["limit_maxRangeBonusPercent"], ("Off", pct(data["limit_maxRangeBonusPercent"]))),
+        (icon("chest-bonus"), "Maximum bonus chest slots", f"{data['maxChestBonusSlots']:g}", data["maxChestBonusSlots"], 0, data["limit_maxChestBonusSlots"], ("Off", f"{data['limit_maxChestBonusSlots']:g}")),
+        (icon("palbox-bonus"), "Starting Palbox boxes", f"{data['startingPalboxBoxes']:g}", data["startingPalboxBoxes"], 1, data["limit_maxPalboxBoxes"], ("1", f"{data['limit_maxPalboxBoxes']:g}")),
+        (icon("palbox-bonus"), "Maximum total Palbox boxes", f"{data['maxPalboxBoxes']:g}", data["maxPalboxBoxes"], 1, data["limit_maxPalboxBoxes"], ("1", f"{data['limit_maxPalboxBoxes']:g}")),
+        (icon("torch-bonus"), "Maximum torch burn time bonus", pct(data["maxTorchBonusPercent"]), data["maxTorchBonusPercent"], 0, data["limit_maxTorchBonusPercent"], ("Off", pct(data["limit_maxTorchBonusPercent"]))),
+        (icon("pal-exp-bonus"), "Maximum base Pal EXP bonus", pct(data["maxPalExpBonusPercent"]), data["maxPalExpBonusPercent"], 0, data["limit_maxPalExpBonusPercent"], ("Off", pct(data["limit_maxPalExpBonusPercent"]))),
+        (icon("structure-health"), "Maximum structure health bonus", pct(data["maxStructureHealthBonusPercent"]), data["maxStructureHealthBonusPercent"], 0, data["limit_maxStructureHealthBonusPercent"], ("Off", pct(data["limit_maxStructureHealthBonusPercent"]))),
     ]
     board = dict(SETTINGS_BOARD, rows=[{"icon": i, "name": n, "value": v, "at": at, "low": lo, "high": hi, "ends": e}
                                        for i, n, v, at, lo, hi, e in rows])

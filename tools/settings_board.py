@@ -82,6 +82,15 @@ def text(x, y, s, size, fill, weight=400, anchor="start", italic=False, spacing=
 
 
 def icon(b, name, x, y):
+    # A row may name the mod's own icon file (an .svg drawn on a 24 x 24 grid in white): it is placed as it is,
+    # tinted to the board's accent and scaled to the 30 x 30 box of the drawn icons.
+    if name.endswith(".svg"):
+        import re
+        src = Path(name).read_text(encoding="utf-8")
+        inner = re.sub(r"(?s)^.*?<svg[^>]*>|</svg>\s*$", "", src)
+        inner = re.sub(r"(?s)<title>.*?</title>", "", inner)
+        inner = re.sub(r'#fff(fff)?\b|"white"', lambda m: '"%s"' % b["accent"] if m.group(0) == '"white"' else b["accent"], inner)
+        return '<g transform="translate(%s %s) scale(1.25)">%s</g>' % (x, y, inner)
     return ('<g transform="translate(%s %s)" fill="none" stroke="%s" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">%s</g>'
             % (x, y, b["accent"], ICONS[name].replace("{c}", b["accent"])))
 
